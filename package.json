@@ -1,0 +1,89 @@
+{
+  "name": "ktv-overlay",
+  "version": "0.5.0",
+  "private": true,
+  "type": "module",
+  "description": "Windows desktop karaoke overlay for YouTube and Spotify web playback",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "pack": "node scripts/check-package-inputs.mjs --pack",
+    "pack:check": "node scripts/check-package-inputs.mjs"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.jaketan.ktvoverlay",
+    "productName": "KTV Overlay",
+    "files": [
+      "src/**/*",
+      "!src/audio_worker.py",
+      "!src/**/__pycache__/**"
+    ],
+    "win": {
+      "icon": "src/ktv.ico",
+      "target": "nsis"
+    },
+    "extraResources": [
+      {
+        "from": "extension",
+        "to": "extension",
+        "filter": [
+          "*.js",
+          "*.html",
+          "*.css",
+          "manifest.json"
+        ]
+      },
+      "scripts/Read-WindowsMedia.ps1",
+      {
+        "from": "src/audio_worker.py",
+        "to": "audio_worker.py"
+      },
+      "INSTALL.md",
+      {
+        "from": ".local/${env.KTV_AUDIO_RUNTIME}",
+        "to": "portable-audio",
+        "filter": [
+          "**/*",
+          "!**/__pycache__/**",
+          "!**/*.pyc",
+          "!**/*.whl",
+          "!**/direct_url.json"
+        ]
+      }
+    ],
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "packElevateHelper": false,
+      "createDesktopShortcut": false,
+      "createStartMenuShortcut": true,
+      "artifactName": "KTV-Overlay-Setup-${version}-${arch}.${ext}",
+      "allowToChangeInstallationDirectory": false,
+      "multiLanguageInstaller": false,
+      "uninstallDisplayName": "KTV Overlay",
+      "shortcutName": "KTV Overlay",
+      "deleteAppDataOnUninstall": false,
+      "installerSidebar": "build/installer-sidebar.bmp",
+      "uninstallerSidebar": "build/installer-sidebar.bmp",
+      "include": "build/installer.nsh"
+    },
+    "electronDist": "node_modules/electron/dist",
+    "compression": "normal"
+  },
+  "dependencies": {
+    "@pinyin-pro/data": "^1.3.1",
+    "hangul-romanization": "^1.0.1",
+    "kuromoji": "^0.1.2",
+    "pinyin-pro": "^3.29.5",
+    "thai-rtgs": "^0.1.3",
+    "wanakana": "^5.3.1",
+    "yaml": "^2.9.1"
+  },
+  "author": "KTV Overlay"
+}

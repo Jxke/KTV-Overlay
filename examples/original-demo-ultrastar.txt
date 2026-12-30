@@ -1,0 +1,11 @@
+#TITLE:Original KTV Overlay Demo - Mandarin Phrase
+#ARTIST:KTV Overlay demo text
+#LANGUAGE:Chinese
+#BPM:150
+#GAP:0
+: 0 6 0 星光
+: 6 6 0 轻轻
+: 12 6 0 落在
+: 18 6 0 静静
+: 24 16 0 的河面上
+- 40

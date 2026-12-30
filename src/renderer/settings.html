@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="settings.css"><title>KTV Overlay Settings</title></head>
+<body>
+<header class="masthead">
+  <div class="brand"><span class="brand-mark">KTV</span><h1>Lyric settings</h1></div>
+  <span class="connection-pill" id="connection-pill">Connecting…</span>
+</header>
+<main>
+<div class="connection-banner" id="setup-banner" hidden>
+  <div><strong>Windows media detection unavailable</strong><p>The browser bridge can follow playback and captions.</p></div>
+  <button id="setup-open">Browser options</button>
+</div>
+<div class="preview" aria-label="Lyric style preview">
+  <svg class="panorama" viewBox="0 0 520 150" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="sky" x2="0" y2="1">
+        <stop stop-color="#161c34"/><stop offset=".45" stop-color="#444464"/>
+        <stop offset=".74" stop-color="#b07168"/><stop offset="1" stop-color="#2b263b"/>
+      </linearGradient>
+      <radialGradient id="moonlight"><stop stop-color="#ffc788" stop-opacity=".32"/><stop offset="1" stop-color="#ffb784" stop-opacity="0"/></radialGradient>
+    </defs>
+    <path fill="url(#sky)" d="M0 0h520v150H0z"/>
+    <g fill="#fff0ca"><circle cx="335" cy="32" r="1"/><circle cx="302" cy="15" r=".8"/><circle cx="480" cy="36" r=".8"/><circle cx="377" cy="14" r=".8"/><circle cx="205" cy="24" r=".8"/><circle cx="453" cy="21" r="1"/></g>
+    <path d="M0 69l28 9 30-7 25 4 29-8 47 13 65-6 21 5 42-4 37 6 46-10 21 4 25-6 33 1 71-23v70H0z" fill="#53445b"/>
+    <path d="M0 49l46 14 17 11 27 1 26 12 28-7 31 10 24-4 21 5 19-4 39 7 82-13 22 3 49-13 11 3 34-13 10 2 34-9v55H0z" fill="#36334d"/>
+    <path d="M0 77l32 10 21-1 57 16 43-1 28 6 43-4 48 8 49-10 27 1 37-9 16 1 27-9 29 1 35-17 28-7v88H0z" fill="#1d2138"/>
+    <path d="M0 92l56 12 24 9 46 2 35 7 37-2 58 7 56-10 32 1 36-6 19 2 56-12 41-4 24-9v61H0z" fill="#101627"/>
+  </svg>
+  <svg class="moon" viewBox="0 0 100 38" aria-hidden="true">
+    <circle cx="52" cy="19" r="15" fill="#fff0ca"/>
+    <path d="M0 26h67l29 1h-64zm47-12 28-1h24l-21 2z" fill="#ffdec9" opacity=".65"/>
+  </svg>
+  <div class="preview-label">Lyric preview</div>
+  <div class="preview-stage" id="preview-stage" lang="zh-Hant">
+    <div class="sample-row"><span><small>yuè</small>月</span><span><small>guāng</small>光</span><span><small>luò</small>落</span><span><small>zài</small>在</span><span><small>chuāng</small>窗</span><span><small>qián</small>前</span></div>
+    <div class="sample-row right"><span><small>xīng</small>星</span><span><small>guāng</small>光</span><span><small>zhào</small>照</span><span><small>shān</small>山</span><span><small>hé</small>河</span></div>
+    <div class="sample-row"><span><small>chūn</small>春</span><span><small>fēng</small>風</span><span><small>chuī</small>吹</span><span><small>guò</small>過</span><span><small>shān</small>山</span></div>
+    <div class="sample-row right"><span><small>míng</small>明</span><span><small>yuè</small>月</span><span><small>zhào</small>照</span><span><small>wǒ</small>我</span><span><small>xīn</small>心</span></div>
+  </div>
+</div>
+<section class="panel appearance">
+  <h2>KTV style</h2>
+  <div class="style-options" role="group" aria-label="KTV style">
+    <button class="style-choice" data-style="classic" aria-pressed="false">
+      <span class="style-swatch" aria-hidden="true" lang="zh-Hant"><span>星</span><span>光</span></span>
+      <strong>Classic</strong><small>Indigo &amp; red</small>
+    </button>
+    <button class="style-choice" data-style="gold" aria-pressed="false">
+      <span class="style-swatch" aria-hidden="true" lang="zh-Hant"><span>星</span><span>光</span></span>
+      <strong>Golden</strong><small>Amber &amp; bronze</small>
+    </button>
+    <button class="style-choice" data-style="neon" aria-pressed="false">
+      <span class="style-swatch" aria-hidden="true" lang="zh-Hant"><span>星</span><span>光</span></span>
+      <strong>Neon</strong><small>Cyan &amp; pink</small>
+    </button>
+  </div>
+  <div class="colors">
+    <label>Male vocals <input type="color" id="blueColor"></label>
+    <label>Female vocals <input type="color" id="redColor"></label>
+    <label>Upcoming <input type="color" id="baseColor"></label>
+  </div>
+  <div class="control-grid">
+    <label>Typeface <select id="font"><option>Segoe UI</option><option>Arial</option><option>Georgia</option><option>Verdana</option></select></label>
+    <label>Lines <select id="lineCount"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+    <label>Pronunciation <input type="checkbox" id="showReadings" checked></label>
+  </div>
+  <label class="slider-control"><span>Text size</span><input id="scale" type="range" min="0.7" max="2" step="0.05"><output id="scale-out"></output></label>
+  <label class="slider-control"><span>Line spacing</span><input id="rowGap" type="range" min="0" max="40" step="1" value="8"><output id="rowGap-out">8 px</output></label>
+  <div class="move-row">
+    <button id="clickthrough" class="secondary" aria-keyshortcuts="Control+Shift+K">Move lyrics · Ctrl+Shift+K</button>
+    <button id="demo"><svg width="14" height="14" aria-hidden="true" viewBox="0 0 16 16"><path fill="currentColor" d="M3 2v12l11-6z"/></svg>Preview overlay</button>
+  </div>
+  <p id="save-status" role="status"></p>
+  <p class="hint" id="move-hint" hidden>Drag the lyrics into place, then double-click to finish.</p>
+</section>
+<details class="panel" id="playback-panel"><summary>Playback and timing</summary><div id="source" class="statusline">Waiting for YouTube or Spotify</div><div id="lyrics-status" class="statusline">No timed lyrics loaded</div><button id="lyrics-credit" class="secondary" hidden>Lyrics and word timing by lrc.red · source</button><div class="lookup-row"><div id="lookup-status" class="muted" role="status" aria-live="polite">Waiting for playback.</div><button id="retry-lyrics" class="secondary">Retry lookup</button></div><div id="bridge" class="muted">Starting local bridge…</div>
+<div class="auto-sync">
+  <label>Recognize plain browser titles <input id="plain-browser" type="checkbox"></label>
+  <p class="muted">Useful for Spotify Web without album information. This also sends short media titles and artist names from other Chrome and Edge sites to lyric services.</p>
+  <label for="audio-sync">Auto-sync with Chrome audio <input type="checkbox" id="audio-sync" aria-describedby="audio-info"></label>
+  <p id="audio-info" class="muted">During songs, KTV checks up to four 18-second samples from Chrome, including other audible tabs. Processing stays on this PC. The microphone stays off. KTV saves the timing correction and discards the audio and recognized words.</p>
+  <div id="audio-status" role="status" class="muted"></div>
+  <button id="reset-timing" class="secondary" hidden>Reset timing for this recording</button>
+</div>
+<details id="sync-panel" hidden><summary>Sync a line manually</summary><p>Select a lyric and press the button when you hear that line begin. Your manual timing takes priority over automatic matching.</p><select id="sync-line" aria-label="Lyric to synchronize"></select><button id="sync-now">This line starts now</button><div id="sync-status" role="status" class="muted"></div></details>
+<details id="correct-track" hidden><summary>Correct song title or artist</summary>
+<p>Use the original song title and artist to search the catalogs again. KTV remembers this recording.</p>
+<label>Title <input type="text" maxlength="240" id="track-title"></label>
+<label>Artist <input type="text" maxlength="240" id="track-artist"></label>
+<div class="actions"><button id="search-track">Search and remember</button><button class="secondary" id="reset-track">Use detected details</button></div>
+<p class="muted" id="correction-status" role="status"></p></details></details>
+<details class="panel" id="advanced-panel"><summary>Advanced settings</summary>
+<section><h3>Song preferences</h3>
+<label>Song language <select id="language"><option value="">Automatic</option><option value="zh">Mandarin</option><option value="ja">Japanese</option><option value="ko">Korean</option><option value="th">Thai</option><option value="en">English</option></select></label>
+<label>Singer <select id="singer"><option value="auto" id="automatic-color">Automatic</option><option value="male">Male</option><option value="female">Female</option></select></label>
+<div class="pair"><label>Horizontal offset <input id="offsetX" type="number" min="-500" max="500"></label><label>Vertical offset <input id="offsetY" type="number" min="-500" max="500"></label></div>
+<label>Timing offset (seconds) <input id="lyricOffset" type="number" min="-90" max="90" step="0.01"></label>
+<p class="hint">Positive offsets delay lyrics. Corrections are saved for this recording.</p>
+</section>
+<section><h2>Local karaoke library</h2>
+<p>Choose a folder with UltraStar, ASS, SSA, LRC or JSON songs. Use <strong>Artist - Title</strong> filenames or the YouTube video ID for a particular edit.</p>
+<p id="library-path" class="muted"></p><div class="actions"><button id="library">Choose folder</button><button class="secondary" id="forget-library">Disconnect folder</button></div></section>
+
+<section id="pair-section"><details id="pair-details"><summary>Optional browser captions and precise timing</summary>
+<p>This free token connects the KTV browser extension to this PC. Keep it private. No account or lyrics API key is required.</p>
+<ol><li>Open the extension folder below. In Chrome or Edge, open Manage extensions and enable Developer mode.</li>
+<li>Choose Load unpacked and select that folder. Skip this if KTV Overlay Bridge is already installed.</li>
+<li>Open KTV Overlay Bridge → Details → Extension options. Paste the address and token from here, then save.</li>
+<li>Refresh YouTube or Spotify Web and play a song. Check for Connected above.</li></ol>
+<button id="folder" class="secondary">Open extension folder</button>
+<div class="token-row"><code id="token">Private pairing token</code><button id="copy">Copy token</button></div>
+<div class="token-row"><code id="bridge-address"></code><button id="copy-address">Copy address</button></div>
+</details></section>
+
+<section><h2>Timed lyric catalogs</h2><p>KTV checks Karaoke Mugen, LRCLIB and any configured providers. For Chinese songs it can also search KuGou by title, artist and duration. YouTube captions and visible Spotify lyrics are the final fallback. When a catalog offers native word timestamps, those take priority over line-only timing and estimated word sweeps.</p><div id="lrcshare-status" class="muted" role="status">No LrcShare key configured.</div><label class="stacked">LrcShare API key<input id="lrcshare-key" type="password" autocomplete="off" spellcheck="false" placeholder="ls_…"></label><div class="actions"><button id="save-lrcshare-key">Save key and retry current song</button><button id="remove-lrcshare-key" class="secondary">Remove key</button><button id="lrcshare-help" class="secondary">How to request a key</button></div><p class="muted">lrc.red can provide word-timed lyrics. Its API requires a public contact email, which is sent in the request User-Agent and shown in its access logs.</p><label class="stacked">Public contact email for lrc.red<input id="lrc-red-contact" type="email" autocomplete="email" spellcheck="false" placeholder="lyrics@example.com"></label><div id="lrc-red-status" class="muted" role="status">lrc.red is disabled until a contact email is saved.</div><div class="actions"><button id="save-lrc-red-contact">Save email and retry current song</button><button id="remove-lrc-red-contact" class="secondary">Disable lrc.red</button><button id="lrc-red-help" class="secondary">lrc.red API details</button></div></section>
+
+<section><h2>Lyrics</h2><p>Supplied readings take priority. The app can add Mandarin pinyin, Japanese romaji, Korean romanization and Thai RTGS readings locally. Imported word and syllable timestamps are preserved; line-only cues use an estimated character sweep.</p><button id="import">Import timed lyrics</button><span id="import-status" role="status"></span><p>Supported: UltraStar .txt, ASS/SSA karaoke .ass/.ssa, LRC .lrc, and existing JSON. UltraStar/ASS timing only lines up with the same recording or audio edit. These files provide lyrics and timestamps, not a universal song catalog or audio matching. UltraStar duet voice IDs do not indicate gender; overlapping voices are rejected because this overlay displays one lyric line at a time. #RELATIVE and ASS \kt timing are not supported.</p><p>Paste existing source text and its pronunciation on alternating lines. This matches readings against loaded timed lyrics; no romanization service is queried.</p><label class="stacked">Existing source and pronunciation, alternating lines<textarea id="reading-pairs" rows="7" placeholder="星光落在河面上&#10;xīng guāng luò zài hé miàn shàng&#10;星光再次闪耀&#10;xīng guāng zài cì shǎn yào"></textarea></label><div class="actions"><button id="preview-readings" class="secondary">Preview matches</button><button id="apply-readings">Apply pronunciations</button></div><span id="reading-status" role="status"></span><details><summary>JSON example</summary><pre>{
+  "title": "Song title",
+  "artist": "Artist",
+  "lines": [
+    { "start": 2.1, "end": 4.4, "singer": "female",
+      "tokens": [
+        { "text": "word", "reading": "reading", "start": 2.1, "end": 2.6 }
+      ]
+    }
+  ]
+}</pre><p>Times use seconds. Supplied line or token times are retained.</p></details></section>
+
+</details>
+</main><script type="module" src="settings.js"></script><script type="module" src="welcome.js"></script></body></html>

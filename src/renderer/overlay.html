@@ -1,0 +1,22 @@
+<!doctype html>
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="overlay.css"><title>KTV Overlay</title></head>
+<body>
+  <main id="overlay" aria-label="Karaoke lyrics">
+    <div class="drag-strip" aria-hidden="true"></div>
+    <section class="lyric-stage" aria-live="polite" aria-atomic="false">
+      <div id="row-0" class="lyric-row row-left"></div>
+      <div id="row-1" class="lyric-row row-right"></div>
+    </section>
+    <section id="intro-card" class="intro-card" aria-label="Now playing" hidden>
+      <div class="intro-card-frame">
+        <h1 id="intro-title"></h1>
+        <p id="intro-artist" class="intro-card-artist"></p>
+        <p id="intro-source" class="intro-card-source"></p>
+      </div>
+    </section>
+    <a id="source-credit" class="source-credit" href="https://lrc.red" target="_blank" rel="noreferrer" hidden>Lyrics and word timing by lrc.red</a>
+    <div id="demo-tag" class="demo-tag" hidden>DEMO · ORIGINAL PHRASE</div>
+  </main>
+  <script type="module" src="overlay.js"></script>
+</body></html>
+

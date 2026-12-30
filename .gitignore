@@ -1,0 +1,45 @@
+# Node, Electron and installer output
+node_modules/
+dist/
+release/
+out/
+coverage/
+*.log
+*.exe
+*.blockmap
+*.asar
+
+# Local Python environments, audio runtimes and models
+.local/
+.venv/
+__pycache__/
+*.py[cod]
+*.whl
+.cache/
+models/
+sync-small/
+portable-audio/
+portable-audio-lean/
+model.bin
+*.safetensors
+*.onnx
+
+# Credentials, user profiles and local settings backups
+.env
+.env.*
+!.env.example
+.npmrc
+*.pem
+*.pfx
+*.p12
+*.key
+ktv-state.json*
+song-chapters.json*
+userData/
+profiles/
+*.bak
+
+# Desktop metadata
+.DS_Store
+Thumbs.db
+Desktop.ini

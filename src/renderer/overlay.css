@@ -1,0 +1,70 @@
+:root { color-scheme: dark; font-family: var(--font, "Segoe UI"), "Microsoft JhengHei", sans-serif; }
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: transparent; user-select: none; }
+body { color: #fff; }
+#overlay { position: relative; height: 100%; padding: 19px 24px 14px; display: flex; flex-direction: column; justify-content: center; overflow: hidden; background: transparent; border: 0; }
+.drag-strip { position: absolute; inset: 0 0 auto; height: 14px; -webkit-app-region: drag; }
+.lyric-stage { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(var(--row-count, 2), 5.125rem); gap: var(--row-gap, .5rem); width: 100%; }
+.lyric-stage.intro-active { visibility: hidden; }
+.intro-card { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px 6%; }
+.intro-card[hidden] { display: none; }
+.intro-card-frame { width: 100%; min-width: 0; text-align: center; color: var(--blue-color, #3530b7); font-weight: 800; text-shadow: 0 2px 5px #000; }
+.intro-card-frame > * { margin: 0; paint-order: stroke fill; -webkit-text-stroke: .105em #fff; line-height: 1.25; }
+.intro-card h1 { font-size: 2.25rem; letter-spacing: .05em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.intro-card-artist { font-size: 1.45rem; margin-top: .48rem; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.intro-card-source { font-size: 1rem; margin-top: .32rem; letter-spacing: .05em; text-transform: uppercase; }
+.source-credit { position: absolute; right: 8px; bottom: 3px; color: #dedcff; font-size: .55rem; line-height: 1; text-decoration: none; opacity: .65; text-shadow: 0 1px 2px #000; pointer-events: none; }
+.source-credit[hidden] { display: none; }
+.lyric-row { position: relative; min-width: 0; min-height: 0; display: flex; align-items: end; padding: 0 10px; }
+.row-left { justify-content: flex-start; padding-left: 7%; }
+.row-right { justify-content: flex-end; padding-right: 7%; }
+.token-run { display: flex; flex: none; align-items: end; gap: clamp(7px, 1.4vw, 20px); width: max-content; transform: scale(var(--fit, 1)); transform-origin: left bottom; }
+.token-run.character-readings { gap: clamp(1px, .32vw, 4px); }
+.row-right .token-run { transform-origin: right bottom; }
+.token { position: relative; min-width: 0; max-width: none; flex: none; display: block; text-align: center; }
+.reading, .line-reading, .word {
+  position: relative;
+  white-space: nowrap;
+  font-weight: 700;
+  color: var(--base-color, #fff);
+  -webkit-text-stroke: .1em #050607;
+  paint-order: stroke fill;
+  text-shadow: 0 1px 2px #000;
+}
+.reading {
+  position: absolute; left: 50%; top: 0; width: max-content;
+  transform: translateX(-50%) scaleX(var(--token-read-fit, 1)); transform-origin: center bottom;
+  padding-inline: .15em; font-size: clamp(.78rem, 1.9vw, 1.08rem); line-height: 1.05;
+}
+.line-reading {
+  position: absolute; bottom: calc(clamp(1.5rem, 4vw, 2.625rem) * 1.15 + 3px); left: 50%;
+  font-size: clamp(.6875rem, 1.5vw, 1rem); line-height: 1.2;
+  transform: translateX(-50%) scaleX(var(--read-fit, 1)); transform-origin: center bottom;
+}
+.word {
+  display: block; font-size: clamp(1.5rem, 4vw, 2.625rem);
+  letter-spacing: -.025em; line-height: 1.15;
+  -webkit-text-stroke-width: .09em; text-shadow: 0 2px 4px rgba(0,0,0,.9);
+}
+.reading::after, .line-reading::after, .word::after {
+  content: attr(data-text);
+  position: absolute; inset: 0; padding-inline: inherit;
+  color: var(--singer-color, #3530b7);
+  -webkit-text-stroke-color: #fff;
+  paint-order: stroke fill;
+  clip-path: inset(-.15em calc(100% - var(--progress, 0%)) -.15em 0);
+  pointer-events: none;
+}
+.demo-tag { position: absolute; right: 16px; top: 15px; color: #f3d16e; font-size: .6875rem; font-weight: 800; letter-spacing: .11em; }
+.token-run.source-spacing:not(.character-readings) { gap: 0; }
+.source-spacing .word { white-space: pre; }
+
+.hide-readings .reading, .hide-readings .line-reading { display: none; }
+:root:not(.hide-readings) .token:has(.reading:not(:empty)) { padding-top: 1.3rem; }
+:root[data-ktv-style="gold"] .word,
+:root[data-ktv-style="gold"] .intro-card-frame { text-shadow: 0 2px 3px #1a0c02, 0 0 6px #773805; }
+:root[data-ktv-style="neon"] .word::after,
+:root[data-ktv-style="neon"] .reading::after,
+:root[data-ktv-style="neon"] .line-reading::after {
+  text-shadow: 0 1px 3px #111, 0 0 7px var(--singer-color);
+}
