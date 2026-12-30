@@ -34,6 +34,17 @@ test('matches either filename order and exact ID overrides', async t => {
   assert.equal((await findLocalLyrics(root, track)).lines[0].text, 'override');
 });
 
+test('one word-timed file resolves a line-timed tie but a second makes the match ambiguous', async t => {
+  const root = await fixture(t);
+  await writeFile(path.join(root, 'Song - Singer.lrc'), lrc);
+  await writeFile(path.join(root, 'Singer - Song.lrc'), lrc);
+  await writeFile(path.join(root, 'first.txt'), ultra);
+  assert.equal((await findLocalLyrics(root, track)).timingGranularity, 'token');
+  await writeFile(path.join(root, 'second.txt'), ultra);
+  clearLocalLibraryCache();
+  assert.equal(await findLocalLyrics(root, track), null);
+});
+
 test('rejects partial matches, alternate versions and ambiguous equal candidates', async t => {
   const root = await fixture(t);
   await writeFile(path.join(root, 'Singer - Song (Live).txt'), ultra);

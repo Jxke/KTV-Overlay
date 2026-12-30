@@ -12,7 +12,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { validatePlayback } from './core/clock.js';
 
 function constantTimeEqual(expected, actual) {
-  if (typeof actual !== 'string' || actual.length !== expected.length) return false;
+  if (typeof actual !== 'string' || !/^[a-f0-9]{64}$/.test(actual) || !/^[a-f0-9]{64}$/.test(expected)) return false;
   return timingSafeEqual(Buffer.from(expected), Buffer.from(actual));
 }
 
@@ -21,40 +21,51 @@ export async function startBridge({ getToken, getNeedsCaptions = () => false, on
     const origin = req.headers.origin;
     const validOrigin = typeof origin === 'string' && /^chrome-extension:\/\/[a-p]{32}$/.test(origin);
     req.setTimeout(3000, () => req.destroy());
-    if (validOrigin) {
-      res.setHeader('Access-Control-Allow-Origin', origin);
-      res.setHeader('Vary', 'Origin');
-    }
-    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-KTV-Token');
-    if (req.method === 'OPTIONS') { res.writeHead(validOrigin ? 204 : 403).end(); return; }
-    if (req.method !== 'POST' || !['/playback', '/pairing-check'].includes(req.url)) { res.writeHead(404).end(); return; }
-    if (!validOrigin) { res.writeHead(403).end('Rejected'); return; }
-    if (req.url === '/pairing-check') {
-      req.resume();
-      const token = getToken();
-      const paired = typeof token === 'string' && token.length === 64 && constantTimeEqual(token, req.headers['x-ktv-token']);
-      onStatus?.({ connection: paired ? 'paired' : 'mismatch' });
-      res.writeHead(paired ? 204 : 403, { 'Cache-Control': 'no-store' }).end();
+    res.setHeader('Cache-Control', 'no-store');
+    if (req.headers.host !== '127.0.0.1:' + req.socket.localPort || !validOrigin) {
+      res.writeHead(403).end('Rejected');
       return;
     }
-    let body = '';
-    try {
-      for await (const chunk of req) {
-        body += chunk;
-        if (Buffer.byteLength(body) > 8192) throw new TypeError('body size is invalid');
+    if (!['/playback', '/pairing-check'].includes(req.url)) { res.writeHead(404).end(); return; }
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-KTV-Token');
+    if (req.method === 'OPTIONS') { res.writeHead(204).end(); return; }
+    if (req.method !== 'POST') { res.writeHead(404).end(); return; }
+    const key = req.headers['x-ktv-token'];
+    const token = getToken();
+    if (typeof token !== 'string' || !constantTimeEqual(token, key)) {
+      onStatus?.({ connection: !key ? 'missing' : /^[a-f0-9]{64}$/.test(key) ? 'mismatch' : 'malformed' });
+      res.writeHead(403, { Connection: 'close' }).end('Rejected');
+      return;
+    }
+    if (req.url === '/pairing-check') {
+      if (req.headers['transfer-encoding'] || Number(req.headers['content-length'] || 0) !== 0) {
+        res.writeHead(413, { Connection: 'close' }).end();
+        return;
       }
-      const playback = validateBridgeRequest({ origin: req.headers.origin, expectedToken: getToken(), presentedToken: req.headers['x-ktv-token'], body });
+      onStatus?.({ connection: 'paired' });
+      res.writeHead(204).end();
+      return;
+    }
+    try {
+      if (Number(req.headers['content-length']) > 8192) throw new TypeError('body size is invalid');
+      const chunks = [];
+      let size = 0;
+      for await (const chunk of req) {
+        size += chunk.length;
+        if (size > 8192) throw new TypeError('body size is invalid');
+        chunks.push(chunk);
+      }
+      const body = Buffer.concat(chunks).toString('utf8');
+      const playback = validateBridgeRequest({ origin, expectedToken: token, presentedToken: key, body });
       onStatus?.({ connection: 'paired' });
       const needsCaptions = Boolean(getNeedsCaptions(playback));
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ needsCaptions }));
       Promise.resolve(onPlayback(playback)).catch(() => {});
     } catch (error) {
-      if (error.message === 'pairing token is invalid') {
-        const key = req.headers['x-ktv-token'];
-        onStatus?.({ connection: !key ? 'missing' : /^[a-f0-9]{64}$/.test(key) ? 'mismatch' : 'malformed' });
-      }
-      else if (error instanceof TypeError) onStatus?.({ connection: 'invalid' });
+      if (error instanceof TypeError) onStatus?.({ connection: 'invalid' });
       if (res.headersSent) return;
       res.writeHead(error.message.includes('size') ? 413 : 403, { 'Content-Type': 'text/plain' }).end('Rejected');
     }

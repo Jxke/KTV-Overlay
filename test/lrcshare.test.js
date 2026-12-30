@@ -28,6 +28,7 @@ test('uses catalog session, structured title and artist search, then requests st
   }});
   const result = await provider.lookup({ title: 'Song', artist: 'Artist' });
   assert.equal(calls.length, 3);
+  assert.ok(calls.every(({ options }) => options.redirect === 'error' && options.credentials === 'omit'));
   assert.equal(calls[0].url.pathname, '/v1/catalog');
   assert.equal(calls[0].options.headers['X-API-Key'], 'ls_user_key');
   assert.equal(calls[1].url.searchParams.get('title'), 'Song');

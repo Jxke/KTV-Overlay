@@ -5,49 +5,7 @@ function showWelcome() {
   host.id = 'welcome';
   const root = host.attachShadow({mode: 'open'});
   root.innerHTML = `
-    <style>
-      * {box-sizing:border-box}
-      dialog {
-        padding: 0; width: min(448px, 94vw); max-height: 94vh;
-        border: 1px solid #9dafdc; border-radius: 9px; color: #152951;
-        background: linear-gradient(120deg,#f9fcff,#e5edf9);
-        font: 14px/1.45 "Segoe UI",sans-serif; box-shadow: 0 16px 65px #02082896;
-      }
-      dialog::backdrop { background: #071133bf; backdrop-filter: blur(4px); }
-      header {
-        position: relative; padding: 18px 25px 17px; color: white; text-shadow: 1px 2px 3px #080a43b8;
-        background: #12297e url(airwaves.svg) center / cover;
-        border-bottom: 2px solid white; box-shadow: 0 1px #a0aed0;
-      }
-      header img { position: absolute; top: 8%; right: 5%; width: 114px; height: 114px; }
-      header b { font-size: 11px; letter-spacing: .24em; color: #c6e9ff; }
-      h1 { margin: 5px 0 0; font-size: 19px; font-weight: 550; }
-      h1 span {
-        display: block; font: 900 36px/1.35 "Microsoft JhengHei",sans-serif; letter-spacing: .19em;
-        background: linear-gradient(#fff 30%,#d5e1ff 47%,#98adeb 51%,#fff 79%);
-        background-clip: text; color: transparent; -webkit-text-stroke: .65px white;
-        text-shadow: none; filter: drop-shadow(1px 2px #272563) drop-shadow(1px 2px 1px #060932);
-      }
-      article { padding: 4px 24px 22px; }
-      p { color: #354768; margin: 0; }
-      section { padding: 14px 0; display: grid; grid-template-columns: 30px auto; gap: 10px; }
-      section + section { border-top: 1px solid #c1cfe0; box-shadow: inset 0 1px white; }
-      section b {
-        font: italic 700 19px/1.25 Arial,sans-serif; letter-spacing: -.03em;
-        color: #2f4da8; text-shadow: 0 1px white;
-      }
-      strong { display: block; color: #132d5b; margin-bottom: 3px; font-size: 15px; }
-      footer { display: flex; gap: 12px; margin-top: 18px; }
-      button {
-        font: 600 14px "Segoe UI",sans-serif; padding: 10px 12px;
-        border: 1px solid #849abb; border-radius: 6px; color: #152e60; cursor: pointer; flex: 1;
-        background: var(--silver); box-shadow: inset 0 1px #ffffff8f, 0 1px 1px #32467d47;
-      }
-      #start { background: var(--blue); color: white; border-color: #123a8f; text-shadow: 0 1px #0b276d; }
-      button:hover { border-color: #1c46b4; box-shadow: inset 0 0 0 1px #bdd7ff, 0 1px 3px #4055884d; }
-      button:focus-visible { outline: 2px solid #2853bc; outline-offset: 3px; }
-      small { display: block; color: #465b79; font-size: 12px; }
-    </style>
+    <link rel="stylesheet" href="welcome.css">
     <dialog aria-labelledby="title">
       <header>
         <b>KTV OVERLAY</b>
@@ -64,8 +22,20 @@ function showWelcome() {
     </dialog>`;
   document.body.append(host);
   const dialog = root.querySelector('dialog');
+  if (window.ktv.isMac) {
+    const steps = root.querySelectorAll('section p');
+    steps[0].querySelector('strong').textContent = 'Pair your browser';
+    steps[0].lastChild.textContent = 'Choose Pair browser, then follow the steps for YouTube or Spotify Web in Chrome or Edge.';
+    steps[1].lastChild.textContent = 'Press ⌘ + Shift + K to drag both lines together. Double-click when you’re done.';
+    steps[2].lastChild.textContent = 'Choose Settings from the KTV menu bar icon to change the style or timing.';
+    root.querySelector('small').textContent = 'Song titles and artists go to online catalogs. Audio matching and Spotify desktop detection are available on Windows only.';
+    root.querySelector('#start').textContent = 'Pair browser';
+  }
   dialog.addEventListener('close', () => host.remove(), {once:true});
-  root.querySelector('#start').onclick = () => dialog.close();
+  root.querySelector('#start').onclick = () => {
+    dialog.close();
+    if (window.ktv.isMac) document.getElementById('setup-open').click();
+  };
   root.querySelector('#demo').onclick = () => {
     dialog.close();
     window.ktv.toggleDemo();

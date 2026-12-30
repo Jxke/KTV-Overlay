@@ -2,6 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createLrcShareProvider } from '../src/core/lrcshare.js';
 
+test('changing tracks during rate limiting skips the stale request', async () => {
+  const controller = new AbortController();
+  const calls = [];
+  const provider = createLrcShareProvider({
+    apiKey: 'test-key', now: () => 0,
+    wait: async () => controller.abort(),
+    fetch: async url => {
+      calls.push(new URL(url).pathname);
+      return Response.json({ code: 200, data: { session_token: 'session' } });
+    }
+  });
+  await assert.rejects(provider.lookup({ title: 'Song', artist: 'Artist' }, { signal: controller.signal }),
+    { name: 'AbortError' });
+  assert.deepEqual(calls, ['/v1/catalog']);
+});
+
 test('passes an optional abort signal to every provider fetch request', async () => {
   const controller = new AbortController();
   const signals = [];

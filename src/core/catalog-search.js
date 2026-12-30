@@ -1,12 +1,13 @@
 import { searchTerms, selectConfidentRecord, simplified } from './lrclib-match.js';
 import { parseLrclibRecord } from './lrclib-record.js';
+import { readCatalogResponse } from './catalog-response.js';
 
 export class LookupRequestError extends Error {
   constructor(status, message) { super(message); this.name = 'LookupRequestError'; this.status = status; }
 }
 
 async function requestCatalog(url, signal) {
-  const headers = { 'User-Agent': 'KTV Overlay/0.5.1' };
+  const headers = { 'User-Agent': 'KTV Overlay/0.5.2' };
   return fetch(url, { signal, headers });
 }
 
@@ -33,10 +34,10 @@ export async function lookupLrclib(playback, { signal, request = requestCatalog,
     url.searchParams.set('track_name', title);
     url.searchParams.set('artist_name', artist);
     const response = await request(url, signal);
+    const text = await readCatalogResponse(response, 4_000_000, 'Catalog');
     if (response.status === 404) continue;
     if (!response.ok) throw new LookupRequestError(response.status, 'LRCLIB search was unavailable.');
-    if (Number(response.headers?.get?.('content-length')) > 4_000_000) throw new Error('Catalog response too large.');
-    const records = await response.json();
+    const records = JSON.parse(text);
     if (!Array.isArray(records)) throw new Error('Unexpected LRCLIB search result.');
     found.push(...records.slice(0, 50));
     const match = selectConfidentRecord(found, playback);

@@ -39,9 +39,7 @@
     } catch {}
   });
   document.dispatchEvent(new CustomEvent('ktv-youtube-metadata-request'));
-  chrome.storage.local.get({ captionFallback: true }, value => {
-    enabled = value.captionFallback !== false; ready = true;
-  });
+  KtvWebPlayback.captionPreference(value => { enabled = value; ready = true; });
   function tick() {
     if (!ready || !canPoll() || location.pathname !== '/watch') return;
     const id = new URL(location.href).searchParams.get('v') || '';

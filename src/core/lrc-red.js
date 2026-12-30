@@ -1,8 +1,9 @@
 import { parseLyricsfile } from './lyricsfile.js';
+import { readCatalogResponse } from './catalog-response.js';
 
 const API_ROOT = 'https://lrc.red';
-const DEFAULT_PROJECT_URL = 'https://github.com/Jxke/jxke.co-apps/tree/main/apps/ktv-overlay';
-const DEFAULT_USER_AGENT = 'KTV Overlay/0.5.1';
+const DEFAULT_PROJECT_URL = 'https://github.com/Jxke/KTV-Overlay';
+const DEFAULT_USER_AGENT = 'KTV Overlay/0.5.2';
 const DEFAULT_MAX_RESPONSE_BYTES = 2_000_000;
 const MAX_HITS = 200;
 const MAX_DETAILS_TO_CHECK = 5;
@@ -27,15 +28,11 @@ export function createLrcRedProvider({
     if (typeof fetchImpl !== 'function') throw new Error('Fetch is unavailable for lrc.red requests.');
     const response = await fetchImpl(url.toString(), {
       method: 'GET',
+      redirect: 'error', credentials: 'omit',
       signal,
       headers: { Accept: 'application/json, application/yaml, text/yaml, text/plain', 'User-Agent': ua }
     });
-    const length = Number(response.headers?.get?.('content-length'));
-    if (Number.isFinite(length) && length > maxResponseBytes) throw new TypeError('lrc.red response is too large.');
-    const text = await response.text();
-    if (typeof text !== 'string' || new TextEncoder().encode(text).byteLength > maxResponseBytes) {
-      throw new TypeError('lrc.red response is too large.');
-    }
+    const text = await readCatalogResponse(response, maxResponseBytes, 'lrc.red');
     if (response.status === 404) return null;
     if (!response.ok) throw new Error(`lrc.red request failed (HTTP ${response.status}).`);
     return text;

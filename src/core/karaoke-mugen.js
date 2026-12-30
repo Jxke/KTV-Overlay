@@ -1,3 +1,5 @@
+import { readCatalogResponse } from './catalog-response.js';
+
 const API_ROOT = 'https://kara.moe';
 const MAX_RESPONSE_BYTES = 2_000_000;
 const MAX_CANDIDATES = 100;
@@ -14,10 +16,7 @@ export function createKaraokeMugenProvider({ fetch: fetchImpl = globalThis.fetch
     const timeout = AbortSignal.timeout(12000);
     const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
     const response = await fetchImpl(url.toString(), { method: 'GET', signal: requestSignal, headers: { Accept: 'application/json' } });
-    const length = Number(response.headers?.get?.('content-length'));
-    if (Number.isFinite(length) && length > maxResponseBytes) throw new TypeError('Karaoke Mugen response is too large.');
-    const body = await readBoundedBody(response, maxResponseBytes);
-    if (typeof body !== 'string' || new TextEncoder().encode(body).byteLength > maxResponseBytes) throw new TypeError('Karaoke Mugen response is too large.');
+    const body = await readCatalogResponse(response, maxResponseBytes, 'Karaoke Mugen');
     if (!response.ok) throw new Error(`Karaoke Mugen request failed (HTTP ${response.status}).`);
     try { return JSON.parse(body); } catch { throw new TypeError('Karaoke Mugen returned malformed JSON.'); }
   }
@@ -129,26 +128,6 @@ function performerMatches(detail, artist) {
     ];
     return names.some(name => typeof name === 'string' && sameName(name, artist));
   });
-}
-async function readBoundedBody(response, limit) {
-  if (!response.body?.getReader) return response.text();
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let bytes = 0;
-  let body = '';
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      bytes += value.byteLength;
-      if (bytes > limit) {
-        await reader.cancel();
-        throw new TypeError('Karaoke Mugen response is too large.');
-      }
-      body += decoder.decode(value, { stream: true });
-    }
-    return body + decoder.decode();
-  } finally { reader.releaseLock(); }
 }
 function compatibleVersion(detail, title) {
   const versions = artistNames(detail.versions);

@@ -1,11 +1,11 @@
 <h1 align="center">KTV Overlay</h1>
 
 <p align="center">
-  Sing along to YouTube and Spotify with timed lyrics that float over your Windows desktop.
+  Sing along to YouTube and Spotify with timed lyrics that float over your desktop.
 </p>
 
 <p align="center">
-  <strong>v0.5.1 · Windows x64</strong> &nbsp;·&nbsp;
+  <a href="https://github.com/Jxke/KTV-Overlay/releases/latest"><strong>Download KTV Overlay</strong></a> &nbsp;·&nbsp;
   <a href="#your-first-song">Get started</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#troubleshooting">Troubleshooting</a> &nbsp;·&nbsp;
@@ -16,13 +16,26 @@
   <img src="docs/images/styles.png" width="828" alt="The same two lines of Chinese lyrics with pinyin in Classic indigo and red, Golden amber and bronze, and Neon cyan and pink">
 </p>
 
+## Choose a download
+
+Find installers and SHA-256 checksums in [GitHub Releases](https://github.com/Jxke/KTV-Overlay/releases). Only download a version that lists your platform.
+
+| Platform | Installer | Playback |
+| --- | --- | --- |
+| Windows x64 | `Setup` file ending in `.exe` | Windows media detection for Chrome, Edge and Spotify desktop. Browser pairing is optional. |
+| Apple silicon Mac · preview | `mac-arm64.dmg` | YouTube and Spotify Web via the browser bridge |
+| Intel Mac · preview | `mac-x64.dmg` | YouTube and Spotify Web via the browser bridge |
+
+Windows setup is unsigned. The Mac preview uses local ad hoc signing and has no Apple notarization. Your operating system may block the app. The Mac build excludes the Windows audio model, media reader and Python runtime.
+
 ## Your first song
 
 <img align="right" src="docs/images/settings.png" width="304" alt="Lyric settings with a live preview, style presets, pronunciation toggle, text size and line spacing">
 
-1. Run `KTV-Overlay-Setup-0.5.1-x64.exe` and choose **Install**. Leave **Open KTV Overlay settings** checked when you finish. Setup includes the audio tools and timing model.
-2. Choose **Try a demo** on the [welcome screen](docs/images/welcome.png) for a 12-second preview. Replay it anytime with **Preview overlay**.
-3. Play a song on **YouTube** or **Spotify Web** in Chrome or Edge, or use the **Spotify desktop app**. When Windows reports a supported track, KTV searches online and shows lyrics if it finds a timed match. No browser extension is required.
+1. **Windows** · Run `KTV-Overlay-Setup-0.5.2-x64.exe` and choose **Install**. Leave **Open KTV Overlay settings** checked when you finish. Setup includes the audio tools and timing model.
+2. **Mac** · Open the disk image, drag KTV Overlay into Applications and open the app. Choose **Pair browser**. Use Chrome or Edge with YouTube or Spotify Web.
+3. Choose **Try a demo** on the [welcome screen](docs/images/welcome.png) for a 12-second preview. Replay it anytime with **Preview overlay**.
+4. Play a song on **YouTube** or **Spotify Web** in Chrome or Edge, or use the **Spotify desktop app** on Windows. When Windows reports a supported track, KTV searches online and shows lyrics if it finds a timed match. On Windows you can start without the extension.
 
 ### Make it yours
 
@@ -32,7 +45,7 @@ Choose **Classic**, **Golden** or **Neon**. Adjust the colors, typeface, size an
 
 ## Controls
 
-Clicks normally pass through the lyrics to the window underneath. Closing Settings leaves KTV running.
+Clicks normally pass through the lyrics to the window underneath. Closing Settings leaves KTV running. On Mac, use **Command** in place of **Ctrl** and find KTV in the menu bar.
 
 | Action | How |
 | --- | --- |
@@ -116,14 +129,15 @@ Start in **Settings → Playback and timing**.
 
 - **Online searches** can send the title, artist and duration to lyric catalogs. Automatic singer colors use artist names to look up credits on Wikidata. Optional providers include LrcShare with an API key and lrc.red with a public contact email sent on requests.
 - **Chrome audio matching** is off by default. When enabled, KTV processes up to four 18-second samples per attempt on your PC, including other audible Chrome tabs. It never uses the microphone. KTV discards audio and recognized words and saves the timing correction.
-- **Local storage** includes preferences, cached lyrics and pairing details in your Windows profile. The bridge sends playback details and available captions to KTV on this PC. Keep the pairing token and settings backups private.
+- **Local storage** includes preferences, cached lyrics and pairing details in your desktop profile. The desktop encrypts pairing tokens and API keys using system storage when available. Session-only pairing is used if storage is unavailable. The extension stores its pairing token in local browser storage. The bridge sends playback details and available captions to KTV on this PC. Keep the pairing token and settings backups private.
 
 ## Run from source
 
-Use Windows x64 and Node.js 22 or later with npm. Run these commands in PowerShell from the repository root.
+Use Node.js 24 with npm. In PowerShell on Windows run the following from the repository root. On Mac use `npm` in place of `npm.cmd`.
 
 ```powershell
-npm.cmd ci
+npm.cmd ci --ignore-scripts
+npm.cmd run electron:install
 npm.cmd test
 npm.cmd start
 ```

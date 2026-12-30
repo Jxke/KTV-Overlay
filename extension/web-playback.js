@@ -18,6 +18,10 @@
       });
     } catch { recordResult(null); onResponse?.({ ok: false }); }
   }
+  function captionPreference(callback) {
+    chrome.runtime.sendMessage({ type: 'caption-preference' }, response =>
+      callback(!chrome.runtime.lastError && response?.captionFallback === true));
+  }
   function visibleObserver() {
     let current = null;
     return (text, now) => {
@@ -50,7 +54,7 @@
     }
     return null;
   }
-  globalThis.KtvWebPlayback = { clean, send, canPoll, visibleObserver, originalTrackCue, translated };
+  globalThis.KtvWebPlayback = { clean, send, canPoll, captionPreference, visibleObserver, originalTrackCue, translated };
 })();
 
 

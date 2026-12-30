@@ -34,6 +34,17 @@ export async function runSmokeCapture({tray, overlay, settingsWindow, getSetting
     await waitForPaint(settingsWindow);
     await writeFile(path.join(verificationPath,'welcome.png'), (await settingsWindow.webContents.capturePage()).toPNG());
     await settingsWindow.webContents.executeJavaScript(`document.querySelector('#welcome').shadowRoot.querySelector('#start').click()`);
+    if (process.platform === 'darwin') {
+      const validMac = await settingsWindow.webContents.executeJavaScript(`(() => {
+        const paired = document.getElementById('pair-details').open;
+        document.getElementById('advanced-panel').open = false;
+        return paired && document.getElementById('windows-tools').hidden &&
+          document.getElementById('clickthrough').textContent.includes('⌘');
+      })()`);
+      if (!validMac || syncAvailable) smokeErrors.push('Mac pairing or platform controls failed');
+      if (app.isPackaged && ['portable-audio','audio_worker.py','scripts/Read-WindowsMedia.ps1']
+        .some(name => existsSync(path.join(process.resourcesPath, name)))) smokeErrors.push('Windows runtime in Mac package');
+    }
   }
   if (app.isPackaged && process.platform === 'win32') {
     if (!syncAvailable) smokeErrors.push('Bundled audio runtime missing');

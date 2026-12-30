@@ -1,10 +1,10 @@
-import { app, BrowserWindow, Tray, Menu, ipcMain, globalShortcut, dialog, shell, screen, safeStorage } from 'electron';
-import { randomBytes } from 'node:crypto';
+import { app, BrowserWindow, clipboard, Tray, Menu, ipcMain, globalShortcut, dialog, shell, screen, safeStorage } from 'electron';
+import { isMainDocument, loadPairing, openSecretStorage, readLyricsImport, restrictWindow } from './desktop-security.js';
 import { readFile } from 'node:fs/promises';
 import { loadProfile, saveProfile, queueProfileSave } from './core/state-store.js';
 import path from 'node:path';
 import { appearance, appearanceDefaults, fitStage, isLyricFont } from './core/appearance.js';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { startBridge } from './bridge.js';
 import { cacheKey, parseImportedLyrics } from './core/lyrics.js';
 import { LookupCoordinator } from './core/lookup.js';
@@ -17,7 +17,6 @@ import { matchingCaptionLine, alignCaptionLyrics, canPreviewEdit, cueCorrection 
 import { findLocalLyrics, clearLocalLibraryCache } from './core/local-library.js';
 import { mergePronunciations } from './core/pronunciation.js';
 import { addMandarinPinyin } from './core/pinyin.js';
-import { parseLyricsFile } from './core/import-formats.js';
 import { isLive, canUseLiveCaptionFallback, shouldRequestLiveCaptions } from './core/caption-fallback.js';
 import { LiveCaptionSession, captionSnapshot } from './core/live-caption-session.js';
 import { refineYoutubeCaptionCue } from './core/refine-youtube-caption.js';
@@ -37,15 +36,21 @@ import { existsSync } from 'node:fs';
 
 app.disableHardwareAcceleration();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const dragShortcut = process.platform === 'darwin' ? '⌘⇧K' : 'Ctrl+Shift+K';
 const icon = path.join(__dirname, process.platform === 'darwin' ? 'ktv.png' : 'ktv.ico');
 const extensionPath = path.join(app.isPackaged ? process.resourcesPath : app.getAppPath(), 'extension');
 const STORE = path.join(app.getPath('userData'), 'ktv-state.json');
 const CATALOG_TIMEOUT_MS = 8_000;
 const LOOKUP_RESOLVER_VERSION = 12;
-const defaults = { ...appearanceDefaults, artistColors: {}, preferences: {}, libraryFolder: '', singer: 'auto', scale: 1, font: 'Segoe UI', offsetX: 0, offsetY: 0, lyricOffset: 0, clickThrough: true, pairingToken: randomBytes(32).toString('hex'), bridgePort: 51234, lyrics: null, cache: {}, lastSource: null, hasLaunched: false, lrcRedContactEmail: '' };
+const defaults = { ...appearanceDefaults, artistColors: {}, preferences: {}, libraryFolder: '', singer: 'auto', scale: 1, font: 'Segoe UI', offsetX: 0, offsetY: 0, lyricOffset: 0, clickThrough: true, bridgePort: 51234, lyrics: null, cache: {}, lastSource: null, hasLaunched: false, lrcRedContactEmail: '' };
 let state = defaults;
 let overlay;
 let settingsWindow;
+let pairingToken;
+let secretStorage;
+let keyRevision = 0;
+const overlayURL = pathToFileURL(path.join(__dirname, 'renderer', 'overlay.html')).href;
+let settingsURL;
 let tray;
 let bridge;
 let currentPlayback = null;
@@ -135,7 +140,13 @@ function persist() {
   return writeProfile();
 }
 async function loadState() {
-  if (smokeMode) { state = { ...defaults }; lookup = new LookupCoordinator({ store: state.cache }); return; }
+  secretStorage = await openSecretStorage(safeStorage, { smokeMode });
+  if (smokeMode) {
+    state = { ...defaults };
+    pairingToken = await loadPairing(state, secretStorage);
+    lookup = new LookupCoordinator({ store: state.cache });
+    return;
+  }
   const saved = await loadProfile(STORE);
   state = { ...defaults, ...saved, ...appearance(saved) };
   if (!state.cache || typeof state.cache !== 'object' || Array.isArray(state.cache)) state.cache = {};
@@ -159,7 +170,7 @@ async function loadState() {
     }
     state.lookupResolverVersion = LOOKUP_RESOLVER_VERSION;
   }
-  if (!/^[a-f0-9]{64}$/.test(state.pairingToken)) state.pairingToken = randomBytes(32).toString('hex');
+  pairingToken = await loadPairing(state, secretStorage);
   if (!Number.isInteger(state.bridgePort) || state.bridgePort < 1024 || state.bridgePort > 65535) state.bridgePort = defaults.bridgePort;
   if (!state.cache || typeof state.cache !== 'object' || Array.isArray(state.cache)) state.cache = {};
   if ((!saved.artistColors && state.singer === 'male') || !['auto', 'male', 'female'].includes(state.singer)) state.singer = 'auto';
@@ -189,6 +200,7 @@ function createOverlay() {
     resizable: true, alwaysOnTop: true, show: !smokeMode, hasShadow: false, backgroundColor: '#00000000',
     webPreferences: { backgroundThrottling: !smokeMode, preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
+  restrictWindow(overlay);
   overlay.setAlwaysOnTop(true, 'screen-saver');
   if (process.platform === 'darwin') overlay.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   overlay.setIgnoreMouseEvents(state.clickThrough);
@@ -218,6 +230,8 @@ function showOverlayContextMenu() {
 function createSettings(welcome = false) {
   if (settingsWindow && !settingsWindow.isDestroyed()) { if (settingsWindow.isMinimized()) settingsWindow.restore(); settingsWindow.show(); settingsWindow.focus(); return; }
   settingsWindow = new BrowserWindow({ skipTaskbar: true, icon, autoHideMenuBar: true, show: false, width: 560, height: 760, minWidth: 500, minHeight: 620, title: 'KTV Overlay Settings', backgroundColor: '#c4d4e5', webPreferences: { backgroundThrottling: !smokeMode, preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
+  restrictWindow(settingsWindow);
+  settingsURL = pathToFileURL(path.join(__dirname, 'renderer', 'settings.html')).href + (welcome === true ? '?welcome=1' : '');
   settingsWindow.on('minimize', () => settingsWindow?.hide());
   observeWindowErrors(settingsWindow, 'settings');
   settingsWindow.once('ready-to-show', () => {
@@ -230,7 +244,7 @@ function createSettings(welcome = false) {
 function publicState() {
   return { ...appearance(state), plainBrowser:state.plainBrowser === true, windowsStatus, transport:currentPlayback?.transport, connection, autoColor: state.artistColors['artist:' + artistName()]?.color, libraryFolder: state.libraryFolder, language: trackPrefs().language || '', singer: trackPrefs().singer || state.singer, scale: state.scale, font: state.font, offsetX: state.offsetX, offsetY: state.offsetY, lyricOffset: currentOffset(),
     audioSync: state.audioSync === true, syncAvailable, audioStatus: audioSync.status,
-    clickThrough: state.clickThrough, lrcShareKeyConfigured: Boolean(state.lrcShareApiKeyEncrypted), lrcShareStorageAvailable: safeStorage.isEncryptionAvailable(), lrcRedContactEmail: state.lrcRedContactEmail || '', pairingToken: state.pairingToken, bridgePort: bridge?.port ?? null, bridgeAddress: bridge ? `http://127.0.0.1:${bridge.port}` : '', bridgeStatus: bridgeError || (bridge ? 'connected' : 'unavailable'),
+    clickThrough: state.clickThrough, lrcShareKeyConfigured: Boolean(state.lrcShareApiKeyEncrypted), lrcShareStorageAvailable: Boolean(secretStorage), lrcRedContactEmail: state.lrcRedContactEmail || '', bridgePort: bridge?.port ?? null, bridgeAddress: bridge ? `http://127.0.0.1:${bridge.port}` : '', bridgeStatus: bridgeError || (bridge ? 'connected' : 'unavailable'),
     lookupStatus,
     syncLines: state.lyrics && !isLive(state.lyrics) ? state.lyrics.lines.map(line => [line.start, line.text.slice(0,100)]) : [],
     source: currentPlayback ? { key: state.lastSource, lookupTitle: currentPlayback.lookupTitle || currentPlayback.title, lookupArtist: currentPlayback.lookupArtist || currentPlayback.artist, title: currentPlayback.title, artist: currentPlayback.artist, source: currentPlayback.transport === 'windows-media' && currentPlayback.source === 'youtube' ? 'browser' : currentPlayback.source, playing: currentPlayback.playing, progressQuality: currentPlayback.progressQuality } : null,
@@ -433,7 +447,7 @@ function updateTrayMenu() {
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Show / hide overlay', click: () => overlay?.isVisible() ? overlay.hide() : overlay?.show() },
     { label: 'Settings', click: createSettings },
-    { label: state.clickThrough ? 'Enable overlay interaction for dragging (Ctrl+Shift+K)' : 'Return to click-through (Ctrl+Shift+K)', click: toggleClickThrough },
+    { label: `${state.clickThrough ? 'Move lyrics' : 'Return to click-through'} (${dragShortcut})`, click: toggleClickThrough },
     { type: 'separator' }, { label: 'Quit', click: () => app.quit() }
   ]));
 }
@@ -450,10 +464,17 @@ async function fetchLyrics(playback, key, generation) {
     if (!value) value = await lookup.getOrFetch(key, async signal => {
       let providerFailure = null;
       const providerTasks = [];
-      if (state.lrcShareApiKeyEncrypted && safeStorage.isEncryptionAvailable()) {
+      if (state.lrcShareApiKeyEncrypted && secretStorage) {
         providerTasks.push(async () => {
           if (!lrcShareProvider || lrcShareProviderCipher !== state.lrcShareApiKeyEncrypted) {
-            const apiKey = safeStorage.decryptString(Buffer.from(state.lrcShareApiKeyEncrypted, 'base64'));
+            const saved = state.lrcShareApiKeyEncrypted;
+            const { value: apiKey, ciphertext } = await secretStorage.decrypt(saved);
+            signal.throwIfAborted();
+            if (saved !== state.lrcShareApiKeyEncrypted) return null;
+            if (saved !== ciphertext) {
+              state.lrcShareApiKeyEncrypted = ciphertext;
+              persist().catch(reportSaveError);
+            }
             lrcShareProvider = createLrcShareProvider({ apiKey });
             lrcShareProviderCipher = state.lrcShareApiKeyEncrypted;
           }
@@ -555,17 +576,32 @@ function retryCurrent() {
   onPlayback({ ...currentPlayback, position: projectPosition(currentPlayback), receivedAt: Date.now() });
 }
 
-ipcMain.handle('get-state', event => event.sender === overlay?.webContents
+function handle(channel, allow, callback) {
+  ipcMain.handle(channel, (event, ...args) => {
+    if (!allow(event)) throw new Error('Unauthorized window.');
+    return callback(event, ...args);
+  });
+}
+const fromOverlay = event => isMainDocument(event, overlay, overlayURL);
+const fromSettings = event => isMainDocument(event, settingsWindow, settingsURL);
+const fromEither = event => fromOverlay(event) || fromSettings(event);
+const handleSettings = (channel, callback) => handle(channel, fromSettings, callback);
+
+handleSettings('copy-pairing', (_event, field) => {
+  if (!bridge || !['address', 'token'].includes(field)) throw new Error('Bridge unavailable.');
+  clipboard.writeText(field === 'token' ? pairingToken : 'http://127.0.0.1:' + bridge.port);
+});
+handle('get-state', fromEither, event => event.sender === overlay?.webContents
   ? { state: overlayState(), playback: currentPlayback, lookupStatus }
   : { publicState: publicState() });
-ipcMain.handle('retry-lyrics', () => { retryCurrent(); return lookupStatus; });
+handleSettings('retry-lyrics', () => { retryCurrent(); return lookupStatus; });
 ipcMain.on('move-overlay', (event, dx, dy) => {
-  if (event.sender !== overlay?.webContents || state.clickThrough || ![dx,dy].every(Number.isFinite)) return;
+  if (!fromOverlay(event) || state.clickThrough || ![dx,dy].every(Number.isFinite)) return;
   resetInteractionTimeout();
   const [x,y] = overlay.getPosition();
   overlay.setPosition(Math.round(x + dx), Math.round(y + dy));
 });
-ipcMain.handle('library-folder', async (_event, remove) => {
+handleSettings('library-folder', async (_event, remove) => {
   if (remove) state.libraryFolder = '';
   else {
     const result = await dialog.showOpenDialog(settingsWindow, { title: 'Choose karaoke library', properties: ['openDirectory'] });
@@ -577,7 +613,7 @@ ipcMain.handle('library-folder', async (_event, remove) => {
   broadcastConfig();
   return publicState();
 });
-ipcMain.handle('settings-update', async (_event, patch) => {
+handleSettings('settings-update', async (_event, patch) => {
   const previousOffsetX = state.offsetX, previousOffsetY = state.offsetY;
   const previousScale = state.scale;
   const style = appearance(patch, state);
@@ -654,21 +690,20 @@ ipcMain.handle('settings-update', async (_event, patch) => {
       state.bounds = { ...bounds, x, y };
     }
   }
-  if (patch.pairingToken) {
-    if (!/^[a-f0-9]{64}$/.test(patch.pairingToken)) throw new TypeError('Pairing token must be 64 lowercase hex characters.');
-    state.pairingToken = patch.pairingToken;
-  }
   overlay?.setIgnoreMouseEvents(Boolean(state.clickThrough));
   await persist(); broadcastConfig(); return publicState();
 });
-ipcMain.handle('set-lrcshare-key', async (_event, value) => {
+handleSettings('set-lrcshare-key', async (_event, value) => {
+  const revision = ++keyRevision;
   const apiKey = String(value || '').trim();
   if (!apiKey) {
     delete state.lrcShareApiKeyEncrypted;
   } else {
     if (!/^ls_[A-Za-z0-9]{32}$/.test(apiKey)) throw new TypeError('LrcShare API keys use the ls_ prefix followed by 32 letters or digits.');
-    if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows secure storage is unavailable, so the API key was not saved.');
-    state.lrcShareApiKeyEncrypted = safeStorage.encryptString(apiKey).toString('base64');
+    const encrypted = await secretStorage?.encrypt(apiKey).catch(() => null);
+    if (!encrypted) throw new Error('System secure storage is unavailable, so the API key was not saved.');
+    if (revision !== keyRevision) throw new Error('A newer key change superseded this one.');
+    state.lrcShareApiKeyEncrypted = encrypted;
   }
   lrcShareProvider = null;
   lrcShareProviderCipher = '';
@@ -677,7 +712,7 @@ ipcMain.handle('set-lrcshare-key', async (_event, value) => {
   broadcastConfig();
   return publicState();
 });
-ipcMain.handle('set-lrc-red-contact', async (_event, value) => {
+handleSettings('set-lrc-red-contact', async (_event, value) => {
   const contactEmail = String(value || '').trim();
   if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(contactEmail)) throw new TypeError('Enter a valid public contact email, or leave the field blank to disable lrc.red.');
   state.lrcRedContactEmail = contactEmail;
@@ -688,10 +723,10 @@ ipcMain.handle('set-lrc-red-contact', async (_event, value) => {
   broadcastConfig();
   return publicState();
 });
-ipcMain.handle('show-overlay-context-menu', () => showOverlayContextMenu());
-ipcMain.handle('open-lrcshare-docs', () => shell.openExternal('https://api.lrcshare.com/docs/guide/requirements.html'));
-ipcMain.handle('open-lrc-red-docs', () => shell.openExternal('https://lrc.red/api'));
-ipcMain.handle('open-lrc-red-site', () => shell.openExternal('https://lrc.red'));
+handle('show-overlay-context-menu', fromOverlay, () => showOverlayContextMenu());
+handleSettings('open-lrcshare-docs', () => shell.openExternal('https://api.lrcshare.com/docs/guide/requirements.html'));
+handleSettings('open-lrc-red-docs', () => shell.openExternal('https://lrc.red/api'));
+handleSettings('open-lrc-red-site', () => shell.openExternal('https://lrc.red'));
 async function attachImported(parsed, key) {
   if (key !== state.lastSource) throw new Error('Playback changed during import. Select the intended song and try again.');
   const lyrics = await addRomanizationAsync(prepareLyrics(parsed, currentPlayback || {}));
@@ -706,13 +741,13 @@ async function attachImported(parsed, key) {
   broadcastConfig();
   return { title: lyrics.title, lines: lyrics.lines.length, format: lyrics.source };
 }
-ipcMain.handle('import-lyrics', (_event, value) => attachImported(parseImportedLyrics(value), state.lastSource));
-ipcMain.handle('preview-readings', (_event, text) => {
+handleSettings('import-lyrics', (_event, value) => attachImported(parseImportedLyrics(value), state.lastSource));
+handleSettings('preview-readings', (_event, text) => {
   if (!state.lyrics) throw new TypeError('Load timed lyrics before matching pronunciations.');
   const result = mergePronunciations(state.lyrics, text);
   return { matchedLines: result.matchedLines, unmatchedPairs: result.unmatchedPairs, unmatchedLyrics: result.unmatchedLyrics };
 });
-ipcMain.handle('apply-readings', async (_event, text) => {
+handleSettings('apply-readings', async (_event, text) => {
   if (!state.lyrics) throw new TypeError('Load timed lyrics before matching pronunciations.');
   const result = mergePronunciations(state.lyrics, text);
   state.lyrics = result.lyrics;
@@ -720,19 +755,19 @@ ipcMain.handle('apply-readings', async (_event, text) => {
   await persist(); broadcastConfig();
   return { matchedLines: result.matchedLines, unmatchedPairs: result.unmatchedPairs, unmatchedLyrics: result.unmatchedLyrics };
 });
-ipcMain.handle('pick-lyrics', async () => {
+handleSettings('pick-lyrics', async () => {
   const key = state.lastSource;
   const result = await dialog.showOpenDialog(settingsWindow, { title: 'Import timed lyrics', properties: ['openFile'], filters: [{ name: 'Timed lyrics', extensions: ['txt', 'ass', 'ssa', 'lrc', 'json'] }] });
   if (result.canceled || !result.filePaths[0]) return { canceled: true };
-  return attachImported(parseLyricsFile(path.basename(result.filePaths[0]), await readFile(result.filePaths[0], 'utf8')), key);
+  return attachImported(await readLyricsImport(result.filePaths[0]), key);
 });
-ipcMain.handle('toggle-click-through', toggleClickThrough);
-ipcMain.handle('toggle-demo', () => {
+handle('toggle-click-through', fromEither, toggleClickThrough);
+handleSettings('toggle-demo', () => {
   sendOverlay('demo', { enabled: true });
   return true;
 });
-ipcMain.handle('open-settings', () => createSettings());
-ipcMain.handle('open-extension-folder', () => shell.openPath(extensionPath));
+handleSettings('open-settings', () => createSettings());
+handleSettings('open-extension-folder', () => shell.openPath(extensionPath));
 
 app.whenReady().then(async () => {
   if (!singleInstanceLock) return;
@@ -744,10 +779,10 @@ app.whenReady().then(async () => {
     catch (error) { if (error.code !== 'ENOENT') console.warn('Could not load song chapters.'); }
   }
   try {
-    bridge = await startBridge({ getToken: () => state.pairingToken, getNeedsCaptions: needsLiveCaptions, onPlayback, onStatus: onBridgeStatus, port: smokeMode ? 0 : state.bridgePort });
+    bridge = await startBridge({ getToken: () => pairingToken, getNeedsCaptions: needsLiveCaptions, onPlayback, onStatus: onBridgeStatus, port: smokeMode ? 0 : state.bridgePort });
   } catch (firstError) {
     try {
-      bridge = await startBridge({ getToken: () => state.pairingToken, getNeedsCaptions: needsLiveCaptions, onPlayback, onStatus: onBridgeStatus, port: 0 });
+      bridge = await startBridge({ getToken: () => pairingToken, getNeedsCaptions: needsLiveCaptions, onPlayback, onStatus: onBridgeStatus, port: 0 });
 
     } catch (error) { bridgeError = `Could not start loopback bridge: ${error.message || firstError.message}`; }
   }
@@ -762,8 +797,10 @@ app.whenReady().then(async () => {
   tray.setToolTip('KTV Overlay');
   updateTrayMenu();
   tray.on('click', createSettings);
-  globalShortcut.register('CommandOrControl+Shift+K', toggleClickThrough);
-  globalShortcut.register('CommandOrControl+Shift+O', () => overlay?.isVisible() ? overlay.hide() : overlay?.show());
+  if (!smokeMode) {
+    globalShortcut.register('CommandOrControl+Shift+K', toggleClickThrough);
+    globalShortcut.register('CommandOrControl+Shift+O', () => overlay?.isVisible() ? overlay.hide() : overlay?.show());
+  }
   if (smokeMode) {
     createSettings(true);
     const context = { tray, overlay, settingsWindow, getSettings: () => settingsWindow,

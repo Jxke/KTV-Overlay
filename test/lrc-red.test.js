@@ -69,7 +69,8 @@ test('searches by title and artist, fetches details then Lyricsfile sequentially
   ]);
   assert.equal(calls[0].url.searchParams.get('q'), 'Still Alive Jonathan Coulton');
   assert.match(calls[0].init.headers['User-Agent'], /KTV Overlay/i);
-  assert.match(calls[0].init.headers['User-Agent'], /https:\/\/github\.com\/Jxke\/jxke\.co-apps\/tree\/main\/apps\/ktv-overlay/i);
+  assert.match(calls[0].init.headers['User-Agent'], /https:\/\/github\.com\/Jxke\/KTV-Overlay/i);
+  assert.ok(calls.every(({ init }) => init.redirect === 'error' && init.credentials === 'omit'));
   assert.match(calls[0].init.headers['User-Agent'], /lyrics-dev@example\.test/i);
   assert.deepEqual(calls.map(({ init }) => init.signal), [undefined, undefined, undefined]);
   assert.deepEqual(result.lines[0].tokens.map(({ text, start, end }) => [text, start, end]), [

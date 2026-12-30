@@ -59,3 +59,15 @@ test('loopback bridge rejects page origins and incomplete pairing', async t => {
   assert.equal(response.status, 403);
   assert.equal(response.headers.get('access-control-allow-origin'), null);
 });
+
+test('bridge limits incoming bodies and prevents response caching', async t => {
+  const bridge = await startBridge({ getToken: () => token, onPlayback: assert.fail });
+  t.after(() => bridge.close());
+  for (const [path, body] of [['pairing-check', 'unexpected'], ['playback', 'x'.repeat(8193)]]) {
+    const result = await fetch('http://127.0.0.1:' + bridge.port + '/' + path, {
+      method: 'POST', headers: { Origin: origin, 'X-KTV-Token': token }, body
+    });
+    assert.equal(result.status, 413);
+    assert.equal(result.headers.get('cache-control'), 'no-store');
+  }
+});

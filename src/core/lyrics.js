@@ -15,7 +15,7 @@ export function parseImportedLyrics(input) {
     let tokens = line.tokens;
     if (!Array.isArray(tokens)) {
       if (typeof line.text !== 'string') throw new TypeError('line needs text or tokens');
-      tokens = splitText(line.text);
+      tokens = splitWords(line.text).map(text => ({ text }));
     }
     if (tokens.length > MAX_TOKENS_PER_LINE) throw new TypeError('line has too many tokens');
     let previousEnd = start;
@@ -73,10 +73,10 @@ export function parseLrc(lrc) {
   const lines = timed.filter(entry => entry.text && !/^[♪♫\s]+$/u.test(entry.text)).map(entry => {
     // An LRC time stamp marks a start. Avoid treating a long instrumental
     // break as sustained singing when the source supplies no end marker.
+    const words = splitWords(entry.text);
     const units = entry.text.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]|[\p{Script=Latin}\d]+/gu)?.length || 1;
     const estimate = Math.max(4.5, Math.min(10, units * 0.55));
     const end = entry.end - entry.start > Math.max(9,estimate * 1.4) ? entry.start + estimate : entry.end;
-    const words = splitText(entry.text).map(word => word.text);
     const span = end - entry.start;
     return {
       start: entry.start, end, text: entry.text, singer: null,
@@ -102,7 +102,15 @@ export function cacheKey(track, state) {
     keys.find(k => state.cache[k]?.value) ?? exact;
 }
 
-function splitText(text) { return text.trim().split(/\s+/).filter(Boolean).map(text => ({ text })); }
+function splitWords(text) {
+  const words = [];
+  for (const [word] of text.matchAll(/\S+/gu)) {
+    if (words.length >= MAX_TOKENS_PER_LINE) throw new TypeError('line has too many tokens');
+    if (word.length > MAX_TOKEN_TEXT) throw new TypeError('token text is invalid');
+    words.push(word);
+  }
+  return words;
+}
 function normalize(value) { return String(value || '').normalize('NFKC').toLocaleLowerCase().trim().replace(/\s+/g, ' '); }
 function seconds(value, name) {
   if (!Number.isFinite(value) || value < 0 || value > 36000) throw new TypeError(`${name} timing is invalid`);

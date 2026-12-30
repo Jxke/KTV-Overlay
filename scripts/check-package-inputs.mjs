@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { statSync } from 'node:fs';
+import { checkReleaseFiles } from './check-release-files.mjs';
 
 // electron-builder uses this same name in extraResources. Never let an
 // arbitrary path select another part of the checkout or a user's profile.
@@ -9,6 +10,7 @@ if (!['portable-audio', 'portable-audio-lean'].includes(runtime)) {
   process.exit(1);
 }
 const directory = `.local/${runtime}`;
+checkReleaseFiles({root:process.cwd(), runtimeDirectory:directory});
 const required = [
   'src/ktv.ico', 'src/audio_worker.py', 'scripts/Read-WindowsMedia.ps1',
   'build/installer.nsh', 'build/installer-sidebar.bmp', 'extension/manifest.json',

@@ -1,4 +1,4 @@
-import { readdir, stat, open, readFile } from 'node:fs/promises';
+import { opendir, stat, open, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseLyricsFile } from './import-formats.js';
 import { trackAliases } from './lrclib-match.js';
@@ -38,11 +38,11 @@ export async function findLocalLyrics(directory, playback, { signal } = {}) {
   const id = sourceId(playback);
   const matches = entries.map(entry => ({ entry, score: matchScore(entry, aliases, id, playback) }))
     .filter(item => item.score > 0).sort((a, b) => b.score - a.score);
-  // Parse each equally ranked candidate before deciding. A malformed file
-  // cannot suppress a valid one, and ties between valid files stay ambiguous.
+  // Keep at most one parsed candidate at each timing precision. A second
+  // word-timed match cannot be disambiguated by any remaining file.
   for (let index = 0; index < matches.length;) {
     const score = matches[index].score;
-    const valid = [];
+    let wordTimed, lineTimed, lineTie = false;
     while (index < matches.length && matches[index].score === score) {
       const { entry } = matches[index++];
       checkAbort(signal);
@@ -52,14 +52,17 @@ export async function findLocalLyrics(directory, playback, { signal } = {}) {
         const content = await readFile(entry.file, { encoding: 'utf8', signal });
         const lyrics = parseLyricsFile(entry.file, content.replace(/^\uFEFF/u, ''));
         if (!lyrics.lines?.length || !lyrics.lines.some(line => line.text?.trim() && Number.isFinite(line.start))) continue;
-        valid.push({ ...lyrics, title: lyrics.title || playback.lookupTitle || playback.title || '',
-          artist: lyrics.artist || playback.lookupArtist || playback.artist || '', libraryFormat: lyrics.source, source: 'local-library' });
+        if (lyrics.timingGranularity === 'token') {
+          if (wordTimed) return null;
+          wordTimed = lyrics;
+        } else if (lineTimed) lineTie = true;
+        else lineTimed = lyrics;
       } catch (error) { checkAbort(signal); }
     }
-    const wordTimed = valid.filter(lyrics => lyrics.timingGranularity === 'token');
-    const preferred = wordTimed.length ? wordTimed : valid;
-    if (preferred.length > 1) return null;
-    if (preferred.length === 1) return preferred[0];
+    if (!wordTimed && lineTie) return null;
+    const lyrics = wordTimed || lineTimed;
+    if (lyrics) return { ...lyrics, title: lyrics.title || playback.lookupTitle || playback.title || '',
+      artist: lyrics.artist || playback.lookupArtist || playback.artist || '', libraryFormat: lyrics.source, source: 'local-library' };
   }
   return null;
 }
@@ -69,10 +72,9 @@ async function buildIndex(root, signal) {
   let count = 0;
   async function visit(directory, depth) {
     checkAbort(signal);
-    const children = await readdir(directory, { withFileTypes: true });
-    count += children.length;
-    if (count > MAX_ENTRIES) return false;
-    for (const child of children) {
+    // Bound the scan before enumerating an entire oversized directory.
+    for await (const child of await opendir(directory)) {
+      if (++count > MAX_ENTRIES) return false;
       checkAbort(signal);
       const file = path.join(directory, child.name);
       if (child.isDirectory() && depth < 2) {

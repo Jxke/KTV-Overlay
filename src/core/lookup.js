@@ -1,44 +1,57 @@
+// Every profile save serializes the catalog cache. Keep the newest automatic
+// entries and leave pinned imports and edited lyrics outside the budget.
+const MAX_CATALOG_ENTRIES = 128;
+
 export class LookupCoordinator {
   #store;
-  #inflight = new Map();
   #active = null;
-  #generation = 0;
   #now;
-  constructor({ store = {}, now = Date.now } = {}) { this.#store = store; this.#now = now; }
+  constructor({ store = {}, now = Date.now } = {}) {
+    this.#store = store;
+    this.#now = now;
+    this.#prune();
+  }
+  #prune() {
+    const now = this.#now();
+    const automatic = [];
+    for (const [key, entry] of Object.entries(this.#store)) {
+      if (entry?.manual || /-import$/.test(entry?.value?.source)) continue;
+      if (entry?.expiresAt > now) automatic.push(key);
+      else delete this.#store[key];
+    }
+    for (let i = 0; i < automatic.length - MAX_CATALOG_ENTRIES; i++) delete this.#store[automatic[i]];
+  }
   cancel() {
-    this.#generation++;
-    if (this.#active) { this.#active.controller.abort(); this.#inflight.delete(this.#active.key); }
+    const previous = this.#active;
     this.#active = null;
+    previous?.controller.abort();
   }
   async getOrFetch(key, fetcher) {
+    if (this.#active && this.#active.key === key) return this.#active.promise;
+    this.cancel();
     const cached = this.#store[key];
     if (cached && cached.expiresAt > this.#now()) return cached.value;
-    const existing = this.#inflight.get(key);
-    if (existing?.controller.signal.aborted) this.#inflight.delete(key);
-    const validExisting = this.#inflight.get(key);
-    if (validExisting) return validExisting.promise;
-    if (this.#active) { this.#active.controller.abort(); this.#inflight.delete(this.#active.key); }
-    const controller = new AbortController();
-    const generation = ++this.#generation;
-    const active = { key, controller, generation };
+    const active = { key, controller: new AbortController() };
     this.#active = active;
-    const promise = (async () => {
-      try {
-        const value = await fetcher(controller.signal);
-        if (generation !== this.#generation || controller.signal.aborted) return undefined;
-        this.#store[key] = { value, expiresAt: this.#now() + (value ? 7 * 86400000 : 6 * 3600000) };
-        return value;
-      } catch (error) {
-        if (generation !== this.#generation || controller.signal.aborted) return undefined;
-        // A failed provider request is not evidence that a track has no lyrics.
-        // Leave it uncached so a later playback/retry can try again.
-        throw error;
-      } finally {
-        if (this.#inflight.get(key)?.promise === promise) this.#inflight.delete(key);
-        if (this.#active === active) this.#active = null;
-      }
-    })();
-    this.#inflight.set(key, { promise, controller });
-    return promise;
+    active.promise = this.#fetch(active, fetcher);
+    return active.promise;
+  }
+  async #fetch(active, fetcher) {
+    const { key, controller } = active;
+    try {
+      const value = await fetcher(controller.signal);
+      if (this.#active !== active) return undefined;
+      // Reinsert expired entries so they count as the newest lookup.
+      delete this.#store[key];
+      this.#store[key] = { value, expiresAt: this.#now() + (value ? 7 * 86400000 : 6 * 3600000) };
+      this.#prune();
+      return value;
+    } catch (error) {
+      if (this.#active !== active) return undefined;
+      // Provider failures do not establish that a track has no lyrics.
+      throw error;
+    } finally {
+      if (this.#active === active) this.#active = null;
+    }
   }
 }

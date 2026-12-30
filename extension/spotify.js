@@ -32,7 +32,7 @@
   const clock = createClock();
   let observe = visibleObserver(), lastKey = '', lastSignature = '', lastSent = 0; 
   let captionsEnabled = false, ready = false;
-  chrome.storage.local.get({ captionFallback: true }, value => { captionsEnabled = value.captionFallback !== false; ready = true; });
+  KtvWebPlayback.captionPreference(value => { captionsEnabled = value; ready = true; });
   function tick() {
     if (!ready || !canPoll()) return;
     const link = document.querySelector('[data-testid="context-item-link"]');

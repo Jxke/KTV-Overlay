@@ -1,31 +1,55 @@
 {
   "name": "ktv-overlay",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "private": true,
   "type": "module",
-  "description": "Windows desktop karaoke overlay for YouTube and Spotify web playback",
+  "description": "Desktop karaoke overlay for YouTube and Spotify",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
     "test": "node --test",
     "pack": "node scripts/check-package-inputs.mjs --pack",
-    "pack:check": "node scripts/check-package-inputs.mjs"
+    "pack:check": "node scripts/check-package-inputs.mjs",
+    "electron:install": "install-electron",
+    "pack:mac": "node scripts/check-release-files.mjs && electron-builder --mac dmg --publish never"
   },
   "devDependencies": {
-    "electron": "^39.0.0",
-    "electron-builder": "^26.0.12"
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0"
   },
   "build": {
     "appId": "com.jaketan.ktvoverlay",
     "productName": "KTV Overlay",
     "files": [
-      "src/**/*",
-      "!src/audio_worker.py",
-      "!src/**/__pycache__/**"
+      "src/**/*.js",
+      "src/**/*.cjs",
+      "src/renderer/*.html",
+      "src/renderer/*.css",
+      "src/renderer/*.svg",
+      "src/ktv*.png",
+      "src/ktv.ico"
     ],
     "win": {
       "icon": "src/ktv.ico",
-      "target": "nsis"
+      "target": "nsis",
+      "extraResources": [
+        "scripts/Read-WindowsMedia.ps1",
+        {
+          "from": "src/audio_worker.py",
+          "to": "audio_worker.py"
+        },
+        {
+          "from": ".local/${env.KTV_AUDIO_RUNTIME}",
+          "to": "portable-audio",
+          "filter": [
+            "**/*",
+            "!**/__pycache__/**",
+            "!**/*.pyc",
+            "!**/*.whl",
+            "!**/direct_url.json"
+          ]
+        }
+      ]
     },
     "extraResources": [
       {
@@ -38,23 +62,7 @@
           "manifest.json"
         ]
       },
-      "scripts/Read-WindowsMedia.ps1",
-      {
-        "from": "src/audio_worker.py",
-        "to": "audio_worker.py"
-      },
-      "INSTALL.md",
-      {
-        "from": ".local/${env.KTV_AUDIO_RUNTIME}",
-        "to": "portable-audio",
-        "filter": [
-          "**/*",
-          "!**/__pycache__/**",
-          "!**/*.pyc",
-          "!**/*.whl",
-          "!**/direct_url.json"
-        ]
-      }
+      "INSTALL.md"
     ],
     "nsis": {
       "oneClick": false,
@@ -74,7 +82,15 @@
       "include": "build/installer.nsh"
     },
     "electronDist": "node_modules/electron/dist",
-    "compression": "normal"
+    "compression": "normal",
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.music",
+      "artifactName": "KTV-Overlay-${version}-mac-${arch}.${ext}",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "icon": "build/mac-icon.png"
+    }
   },
   "dependencies": {
     "@pinyin-pro/data": "^1.3.1",
@@ -85,5 +101,16 @@
     "wanakana": "^5.3.1",
     "yaml": "^2.9.1"
   },
-  "author": "KTV Overlay"
+  "author": "KTV Overlay",
+  "overrides": {
+    "cross-spawn@7": "7.1.2",
+    "minimatch@9 || 10": "11.0.31",
+    "tar@7": "8.2.3",
+    "semver@5": "5.7.3",
+    "semver@6": "6.3.2",
+    "semver@7": "7.8.6"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
 }

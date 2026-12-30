@@ -30,6 +30,12 @@ test('parses LRC as line-timed lyrics and records no phonetic reading', () => {
   assert.equal(parsed.lines[0].tokens[0].timingSource, 'estimated');
 });
 
+test('LRC keeps the same token bounds as imported lyrics before generating readings', () => {
+  assert.throws(() => parseLrc('[00:01]' + '字'.repeat(301)), /token text/);
+  assert.throws(() => parseLrc('[00:01]' + 'word '.repeat(201)), /too many tokens/);
+  assert.equal(parseLrc('[00:01]' + 'word '.repeat(200)).lines[0].tokens.length, 200);
+});
+
 test('LRCLIB fixture flows through confident match and into renderer-ready timed lines', () => {
   const playback = { title: 'I Want to Live', artist: 'Borislav Slavov', duration: 233, source: 'spotify', sourceId: 'fixture' };
   const record = { id: 3396226, trackName: 'I Want to Live', artistName: 'Borislav Slavov', duration: 233, syncedLyrics: '[00:17.12]I feel your breath\n[00:20.31]upon my neck' };

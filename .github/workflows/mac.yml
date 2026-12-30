@@ -1,0 +1,59 @@
+name: macOS installers
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: macOS ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install pinned dependencies
+        run: |
+          test "$(node -p process.arch)" = "${{ matrix.arch }}"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run electron:install
+      - name: Check source
+        run: |
+          npm test
+          npm audit --audit-level=high
+      - name: Build disk image
+        run: npm run pack:mac
+      - name: Verify app and disk image
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          app=$(find dist -maxdepth 2 -name 'KTV Overlay.app' -type d -print -quit)
+          test -n "$app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          hdiutil verify dist/*.dmg
+          "$app/Contents/MacOS/KTV Overlay" --smoke --user-data-dir="$RUNNER_TEMP/ktv-smoke"
+          node -e 'const r = require(process.env.RUNNER_TEMP + "/ktv-smoke/verification/smoke-report.json"); if (r.errors.length) process.exit(1)'
+      - name: Save verified installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mac-${{ matrix.arch }}
+          path: dist/KTV-Overlay-*-mac-${{ matrix.arch }}.dmg
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 5

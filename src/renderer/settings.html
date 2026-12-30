@@ -1,5 +1,7 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="settings.css"><title>KTV Overlay Settings</title></head>
+<html lang="en"><head><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="settings.css"><title>KTV Overlay Settings</title></head>
 <body>
 <header class="masthead">
   <div class="brand">
@@ -60,11 +62,13 @@
 </section>
 <details class="panel" id="playback-panel"><summary>Playback and timing</summary><div id="source" class="statusline">Waiting for YouTube or Spotify</div><div id="lyrics-status" class="statusline">No timed lyrics loaded</div><button id="lyrics-credit" class="secondary" hidden>Lyrics and word timing by lrc.red · source</button><div class="lookup-row"><div id="lookup-status" class="muted" role="status" aria-live="polite">Waiting for playback.</div><button id="retry-lyrics" class="secondary">Retry lookup</button></div><div id="bridge" class="muted">Starting local bridge…</div>
 <div class="auto-sync">
+  <div id="windows-tools">
   <label>Recognize plain browser titles <input id="plain-browser" type="checkbox"></label>
   <p class="muted">Useful for Spotify Web without album information. This also sends short media titles and artist names from other Chrome and Edge sites to lyric services.</p>
   <label for="audio-sync">Auto-sync with Chrome audio <input type="checkbox" id="audio-sync" aria-describedby="audio-info"></label>
   <p id="audio-info" class="muted">During songs, KTV checks up to four 18-second samples from Chrome, including other audible tabs. Processing stays on this PC. The microphone stays off. KTV saves the timing correction and discards the audio and recognized words.</p>
   <div id="audio-status" role="status" class="muted"></div>
+  </div>
   <button id="reset-timing" class="secondary" hidden>Reset timing for this recording</button>
 </div>
 <details id="sync-panel" hidden><summary>Sync a line manually</summary><p>Select a lyric and press the button when you hear that line begin. Your manual timing takes priority over automatic matching.</p><select id="sync-line" aria-label="Lyric to synchronize"></select><button id="sync-now">This line starts now</button><div id="sync-status" role="status" class="muted"></div></details>
@@ -87,7 +91,7 @@
 <p id="library-path" class="muted"></p><div class="actions"><button id="library">Choose folder</button><button class="secondary" id="forget-library">Disconnect folder</button></div></section>
 
 <section id="pair-section"><details id="pair-details"><summary>Optional browser captions and precise timing</summary>
-<p>This free token connects the KTV browser extension to this PC. Keep it private. No account or lyrics API key is required.</p>
+<p>This free token connects the KTV browser extension to this computer. Keep it private. No account or lyrics API key is required.</p>
 <ol><li>Open the extension folder below. In Chrome or Edge, open Manage extensions and enable Developer mode.</li>
 <li>Choose Load unpacked and select that folder. Skip this if KTV Overlay Bridge is already installed.</li>
 <li>Open KTV Overlay Bridge → Details → Extension options. Paste the address and token from here, then save.</li>

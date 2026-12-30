@@ -80,7 +80,7 @@ test('YouTube navigation settles without permanently trusting stale metadata', a
     document, URL, CustomEvent: class {}, location: { pathname: '/watch', get href() { return 'https://www.youtube.com/watch?v=' + id; } },
     Date: { now: () => now }, setInterval: fn => { tick = fn; },
     chrome: { storage: { local: { get: (_opts, cb) => cb({ captionFallback: true }) } },
-      runtime: { sendMessage: msg => sent.push(msg.playback) } }
+      runtime: { sendMessage: (msg, cb) => msg.type === 'caption-preference' ? cb({ captionFallback: true }) : sent.push(msg.playback) } }
   });
   for (const name of ['web-playback.js', 'youtube-category.js', 'youtube.js']) {
     const source = await readFile(new URL('../extension/' + name, import.meta.url), 'utf8');
@@ -146,18 +146,21 @@ test('worker backs off on bridge failures and attaches the sender tab ID', async
   const context = {
     Date: { now: () => now }, AbortSignal,
     chrome: {
-      runtime: { onMessage: { addListener: fn => { listener = fn; } } },
-      storage: { local: { get: (_keys, cb) => cb({ bridge: 'http://127.0.0.1:1234', token: 'token' }) } }
+      runtime: { id: 'test', onMessage: { addListener: fn => { listener = fn; } } },
+      storage: { local: { setAccessLevel() {}, get: (_keys, cb) => cb({ bridge: 'http://127.0.0.1:1234', token: 'a'.repeat(64) }) } }
     },
     fetch: async (_url, options) => {
       requests++; body = JSON.parse(options.body);
+      assert.equal(options.redirect, 'error');
+      assert.equal(options.credentials, 'omit');
+      assert.equal(options.cache, 'no-store');
       if (requests === 1) throw new Error('offline');
       return { ok: true, status: 200, json: async () => ({}) };
     }
   };
   const source = await readFile(new URL('../extension/service-worker.js', import.meta.url), 'utf8');
   vm.runInNewContext(source, context);
-  const send = () => new Promise(resolve => listener({ type: 'ktv-playback', playback: { title: 'Song' } }, { tab: { id: 42 } }, resolve));
+  const send = () => new Promise(resolve => listener({ type: 'ktv-playback', playback: { source: 'youtube', title: 'Song' } }, { id: 'test', origin: 'https://www.youtube.com', frameId: 0, tab: { id: 42 } }, resolve));
   assert.equal((await send()).ok, false);
   assert.equal((await send()).ok, false);
   assert.equal(requests, 1);
@@ -269,4 +272,26 @@ test('Spotify reads the current byline and legacy artist field', async () => {
   assert.equal(spotify.readArtist({ querySelector: s => s.includes('info-artist') ?
     { querySelectorAll: () => [], textContent: ' Original ' } : null }), 'Original');
   assert.equal(spotify.readArtist({ querySelector: () => null }), '');
+});
+
+test('trusted extension storage returns only the caption flag to matching tabs', async () => {
+  let listener, level, requests = 0;
+  const chrome = {
+    runtime: { id: 'test', onMessage: { addListener: fn => { listener = fn; } } },
+    storage: { local: {
+      setAccessLevel: options => { level = options.accessLevel; },
+      get: (_keys, cb) => cb({ captionFallback: false, token: 'b'.repeat(64), bridge: 'https://example.org' })
+    } }
+  };
+  await load('service-worker.js', { chrome, AbortSignal, fetch: async () => { requests++; } });
+  assert.equal(level, 'TRUSTED_CONTEXTS');
+  const sender = { id: 'test', frameId: 0, tab: { id: 1 }, origin: 'https://open.spotify.com' };
+  const prefs = await new Promise(resolve => listener({ type: 'caption-preference' }, sender, resolve));
+  assert.deepEqual({ ...prefs }, { captionFallback: false });
+  const play = { type: 'ktv-playback', playback: { source: 'spotify' } };
+  for (const invalid of [{ id: 'other' }, { frameId: 1 }, { origin: 'https://www.youtube.com' }, { origin: 'https://example.org' }]) {
+    assert.equal(listener(play, { ...sender, ...invalid }, assert.fail), false);
+  }
+  assert.equal((await new Promise(resolve => listener(play, sender, resolve))).ok, false);
+  assert.equal(requests, 0);
 });

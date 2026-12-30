@@ -8,6 +8,7 @@ const HAN = /\p{Script=Han}/u;
 const PUNCTUATION = /^[\p{P}\p{S}]$/u;
 const JAPANESE_KANA = /[\p{Script=Hiragana}\p{Script=Katakana}]/u;
 const SKIP_LANGUAGES = /^(?:yue|wuu|nan|hak|ja|jpn|ko|kor)(?:[-_]|$)/i;
+let segmenter;
 
 // Cue-level source timestamps stay cue-level. The UI may show an estimated sweep
 // across these bounds, but the generated character spans are not audio timings.
@@ -27,15 +28,16 @@ export function addMandarinPinyin(lyrics) {
 }
 
 function expandToken(token, line, tokenIndex) {
-  if (token.readingSource === 'generated-pinyin-pro') return [token];
-  const graphemes = Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(token.text), part => part.segment);
+  if (token.readingSource === 'generated-pinyin-pro' || !HAN.test(token.text)) return [token];
+  segmenter ??= new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+  const graphemes = Array.from(segmenter.segment(token.text), part => part.segment);
   const hanCount = graphemes.filter(char => HAN.test(char)).length;
   if (!hanCount) return [token];
 
   const supplied = token.reading?.trim().split(/\s+/) || [];
   if (token.reading && supplied.length !== hanCount) return [token];
   // Resolve pronunciation with neighboring characters so polyphones retain context.
-  const resolved = pinyin(token.text.replaceAll('車', '车'), { traditional: true, type: 'all', toneType: 'symbol' }).filter(item => HAN.test(item.origin)).map(item => item.pinyin);
+  const readings = token.reading ? supplied : pinyin(token.text.replaceAll('車', '车'), { traditional: true, type: 'all', toneType: 'symbol' }).filter(item => HAN.test(item.origin)).map(item => item.pinyin);
   const spanStart = Number.isFinite(token.start) ? token.start : Number.isFinite(token.estimatedStart) ? token.estimatedStart : line.start;
   const spanEnd = Number.isFinite(token.end) ? token.end : Number.isFinite(token.estimatedEnd) ? token.estimatedEnd : line.end;
   const pieces = [];
@@ -47,7 +49,7 @@ function expandToken(token, line, tokenIndex) {
     while (index < graphemes.length && tokenKind(graphemes[index]) === kind) text += graphemes[index++];
     if (kind === 'han') {
       for (const char of Array.from(text)) {
-        const reading = token.reading ? supplied[syllableIndex] : resolved[syllableIndex];
+        const reading = readings[syllableIndex];
         pieces.push({ text: char, reading, readingSource: token.reading ? (token.readingSource || 'user') : 'generated-pinyin-pro' });
         syllableIndex++;
       }

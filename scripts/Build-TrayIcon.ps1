@@ -43,6 +43,7 @@ $sizes = 16,20,24,28,32,40,48,64,96,128,256
 $icons = @{}
 $writer = [IO.BinaryWriter]::new([IO.File]::Create($destination))
 try {
+    [IO.File]::WriteAllBytes((Join-Path $PSScriptRoot '..\build\mac-icon.png'), (New-KtvImage 512))
     $writer.Write([uint16]0)
     $writer.Write([uint16]1)
     $writer.Write([uint16]$sizes.Count)

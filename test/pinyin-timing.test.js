@@ -27,6 +27,11 @@ test('shares true token timing across its character readings without claiming sy
 });
 
 test('preserves supplied readings and skips explicitly non-Mandarin captions', () => {
+  const supplied = { text: '银行', reading: 'yin hang', readingSource: 'user' };
+  const english = { text: 'Bank' };
+  const mixed = addMandarinPinyin({ language: 'zh', lines: [{ start: 1, end: 3, tokens: [supplied, english] }] });
+  assert.deepEqual(mixed.lines[0].tokens.map(t => t.reading), ['yin', 'hang', undefined]);
+  assert.equal(mixed.lines[0].tokens[2], english);
   const source = { source: 'youtube-captions', language: 'ja', lines: [{ start: 0, end: 3, tokens: [{ text: '星', reading: 'hoshi' }] }] };
   assert.equal(addMandarinPinyin(source).lines[0].tokens[0].reading, 'hoshi');
   const withMandarin = { ...source, language: 'yue' };

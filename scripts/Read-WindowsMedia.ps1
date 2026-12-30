@@ -37,5 +37,6 @@ while (!$parent -or !$parent.HasExited) {
     $idle = $true
   }
   if ($Once) { break }
-  Start-Sleep -Milliseconds 1000
+  # Poll less while idle, preserving the active one-second playback clock.
+  if ($idle) { Start-Sleep -Milliseconds 2000 } else { Start-Sleep -Milliseconds 1000 }
 }

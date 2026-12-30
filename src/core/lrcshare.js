@@ -1,3 +1,5 @@
+import { readCatalogResponse } from './catalog-response.js';
+
 const API_ROOT = 'https://api.lrcshare.com';
 const MAX_BODY_BYTES = 2_000_000;
 const MAX_VERSIONS = 32;
@@ -17,16 +19,15 @@ export function createLrcShareProvider({ apiKey = '', fetch: fetchImpl = globalT
     const url = new URL(path, baseUrl);
     for (const [key, value] of Object.entries(query || {})) url.searchParams.set(key, value);
     const operation = requestQueue.then(async () => {
+      signal?.throwIfAborted();
       const remaining = Math.max(0, minRequestIntervalMs - (now() - lastRequestAt));
       if (remaining > 0) await wait(remaining);
+      signal?.throwIfAborted();
       lastRequestAt = now();
       const headers = { 'X-API-Key': apiKey.trim() };
       if (session) headers['X-LrcShare-Session'] = session;
-      const response = await fetchImpl(url.toString(), { method: 'GET', headers, signal });
-      const contentLength = Number(response.headers?.get?.('content-length'));
-      if (Number.isFinite(contentLength) && contentLength > maxResponseBytes) throw new TypeError('LrcShare response is too large.');
-      const text = await response.text();
-      if (typeof text !== 'string' || new TextEncoder().encode(text).byteLength > maxResponseBytes) throw new TypeError('LrcShare response is too large.');
+      const response = await fetchImpl(url.toString(), { method: 'GET', redirect: 'error', credentials: 'omit', headers, signal });
+      const text = await readCatalogResponse(response, maxResponseBytes, 'LrcShare');
       if (!response.ok) {
         const error = new Error(`LrcShare request failed (HTTP ${response.status}).`);
         error.status = response.status;

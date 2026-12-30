@@ -1,20 +1,15 @@
 import { simplified } from './lrclib-match.js';
 import { parseLrc } from './lyrics.js';
+import { readCatalogResponse } from './catalog-response.js';
 
 const normalize = name => simplified(String(name || '').normalize('NFKC')).toLowerCase().replace(/[\s\p{P}]/gu, '');
 async function requestJson(route, params, request, signal) {
   const url = new URL('https://lyrics.kugou.com/' + route);
   url.search = new URLSearchParams({ ver: '1', ...params });
   const response = await request(url, { signal, redirect: 'error' });
+  const text = await readCatalogResponse(response, 1_000_000, 'KuGou');
   if (!response.ok) throw new Error('KuGou did not return lyrics.');
-  const chunks = [];
-  let length = 0;
-  for await (const chunk of response.body) {
-    length += chunk.byteLength;
-    if (length > 1_000_000) throw new TypeError('KuGou response too large.');
-    chunks.push(chunk);
-  }
-  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  return JSON.parse(text);
 }
 
 // Request only plain LRC for the matching result.

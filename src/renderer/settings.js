@@ -1,6 +1,15 @@
 import { appearanceDefaults, lyricFont, lyricFonts, styleColors } from '../core/appearance.js';
 
 const get = id => document.getElementById(id);
+const mac = window.ktv.isMac;
+if (mac) {
+  get('windows-tools').hidden = true;
+  get('clickthrough').setAttribute('aria-keyshortcuts', 'Meta+Shift+K');
+  get('setup-banner').querySelector('strong').textContent = 'Connect your browser';
+  get('setup-banner').querySelector('p').textContent = 'Pair Chrome or Edge for YouTube and Spotify Web on Mac.';
+  get('setup-open').textContent = 'Pair browser';
+  get('pair-details').querySelector('summary').textContent = 'Connect YouTube and Spotify Web';
+}
 let recording;
 let state;
 for (const name of Object.keys(lyricFonts)) get('font').add(new Option(name, name));
@@ -64,16 +73,16 @@ function fill(value) {
   get('language').value = value.language || '';
   get('language').disabled = !value.source;
   get('move-hint').hidden = value.clickThrough;
-  get('clickthrough').textContent = value.clickThrough ? 'Move lyrics · Ctrl+Shift+K' : 'Finish moving · Ctrl+Shift+K';
+  get('clickthrough').textContent = (value.clickThrough ? 'Move lyrics · ' : 'Finish moving · ') + (mac ? '⌘⇧K' : 'Ctrl+Shift+K');
   get('automatic-color').textContent = value.autoColor ? 'Automatic · ' + (value.autoColor === 'female' ? 'female' : 'male') : 'Automatic';
   get('singer').value = value.singer || 'auto';
   get('scale').value = value.scale || 1; get('scale-out').value = `${Math.round((value.scale || 1) * 100)}%`;
   get('font').value = value.font || 'Segoe UI'; get('offsetX').value = value.offsetX || 0; get('offsetY').value = value.offsetY || 0;
   get('lyricOffset').value = value.lyricOffset || 0;
   renderPreview();
-  get('copy').disabled = !value.pairingToken;
+  get('copy').disabled = get('copy-address').disabled = !value.bridgeAddress;
   get('lrcshare-status').textContent = !value.lrcShareStorageAvailable
-    ? 'Windows secure storage is unavailable; the key cannot be saved safely.'
+    ? 'System secure storage is unavailable. The key cannot be saved safely.'
     : value.lrcShareKeyConfigured ? 'LrcShare is enabled alongside the other timed catalogs.' : 'LrcShare is optional. Spotify and YouTube can use other lyric catalogs without a key.';
   if (document.activeElement !== get('lrc-red-contact')) get('lrc-red-contact').value = value.lrcRedContactEmail || '';
   get('lrc-red-status').textContent = value.lrcRedContactEmail
@@ -82,7 +91,7 @@ function fill(value) {
   const connection = { paired: 'Browser paired', mismatch: 'Token mismatch. The browser and desktop have different pairing tokens.',
     missing: 'The extension sent no token. Open Pair your browser extension below.',
     malformed: 'The saved token is incomplete. Replace the whole field in extension options.',
-    invalid: 'Invalid playback message. Refresh the music tab.', waiting: 'Windows media detection · optional browser bridge offline' };
+    invalid: 'Invalid playback message. Refresh the music tab.', waiting: mac ? 'Waiting for the browser bridge' : 'Windows media detection · optional browser bridge offline' };
   get('bridge').textContent = value.bridgePort ? `${connection[value.connection]} · ${value.bridgeAddress}` : value.bridgeStatus || 'Bridge unavailable';
   get('bridge-address').textContent = value.bridgeAddress || 'Bridge unavailable';
   get('source').textContent = value.source ? `${value.source.source.toUpperCase()} · ${value.source.title} — ${value.source.artist} · ${value.source.progressQuality}` : 'Waiting for YouTube or Spotify';
@@ -187,16 +196,16 @@ for (const id of ['library','forget-library']) get(id).addEventListener('click',
 });
 get('clickthrough').addEventListener('click', () => window.ktv.toggleClickThrough());
 get('demo').addEventListener('click', () => window.ktv.toggleDemo());
-get('copy').addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText(state.pairingToken);
-    get('copy').textContent = 'Copied';
-  } catch {
-    get('copy').textContent = 'Copy failed';
-  }
-  setTimeout(() => get('copy').textContent = 'Copy token', 1800);
-});
-get('copy-address').addEventListener('click', async () => { await navigator.clipboard.writeText(get('bridge-address').textContent); get('copy-address').textContent = 'Copied'; setTimeout(() => get('copy-address').textContent = 'Copy address', 1200); });
+for (const [id, field] of [['copy', 'token'], ['copy-address', 'address']]) {
+  const button = get(id);
+  button.addEventListener('click', async () => {
+    try {
+      await window.ktv.copyPairing(field);
+      button.textContent = 'Copied';
+    } catch { button.textContent = 'Copy failed'; }
+    setTimeout(() => button.textContent = 'Copy ' + field, 1800);
+  });
+}
 get('folder').addEventListener('click', () => window.ktv.openExtensionFolder());
 get('save-lrcshare-key').addEventListener('click', async () => {
   const button = get('save-lrcshare-key');
