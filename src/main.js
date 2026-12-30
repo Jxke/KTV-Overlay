@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { loadProfile, saveProfile, queueProfileSave } from './core/state-store.js';
 import path from 'node:path';
-import { appearance, appearanceDefaults, fitStage } from './core/appearance.js';
+import { appearance, appearanceDefaults, fitStage, isLyricFont } from './core/appearance.js';
 import { fileURLToPath } from 'node:url';
 import { startBridge } from './bridge.js';
 import { cacheKey, parseImportedLyrics } from './core/lyrics.js';
@@ -166,7 +166,7 @@ async function loadState() {
   if (!state.artistColors || typeof state.artistColors !== 'object') state.artistColors = {};
   if (!Number.isFinite(state.scale)) state.scale = 1;
   state.scale = Math.max(.7, Math.min(2, state.scale));
-  if (!['Segoe UI', 'Arial', 'Georgia', 'Verdana'].includes(state.font)) state.font = 'Segoe UI';
+  if (!isLyricFont(state.font)) state.font = 'Segoe UI';
   if (!Number.isFinite(state.offsetX)) state.offsetX = 0;
   if (!Number.isFinite(state.offsetY)) state.offsetY = 0;
   if (!Number.isFinite(state.lyricOffset)) state.lyricOffset = 0;
@@ -217,7 +217,7 @@ function showOverlayContextMenu() {
 }
 function createSettings(welcome = false) {
   if (settingsWindow && !settingsWindow.isDestroyed()) { if (settingsWindow.isMinimized()) settingsWindow.restore(); settingsWindow.show(); settingsWindow.focus(); return; }
-  settingsWindow = new BrowserWindow({ skipTaskbar: true, icon, autoHideMenuBar: true, show: false, width: 560, height: 760, minWidth: 500, minHeight: 620, title: 'KTV Overlay Settings', backgroundColor: '#181615', webPreferences: { backgroundThrottling: !smokeMode, preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
+  settingsWindow = new BrowserWindow({ skipTaskbar: true, icon, autoHideMenuBar: true, show: false, width: 560, height: 760, minWidth: 500, minHeight: 620, title: 'KTV Overlay Settings', backgroundColor: '#c4d4e5', webPreferences: { backgroundThrottling: !smokeMode, preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
   settingsWindow.on('minimize', () => settingsWindow?.hide());
   observeWindowErrors(settingsWindow, 'settings');
   settingsWindow.once('ready-to-show', () => {
@@ -632,7 +632,7 @@ ipcMain.handle('settings-update', async (_event, patch) => {
     retryCurrent();
   }
   if ('scale' in patch && Number.isFinite(patch.scale)) state.scale = Math.max(.7, Math.min(2, patch.scale));
-  if ('font' in patch && ['Segoe UI', 'Arial', 'Georgia', 'Verdana'].includes(patch.font)) state.font = patch.font;
+  if ('font' in patch && isLyricFont(patch.font)) state.font = patch.font;
   if ('offsetX' in patch && Number.isFinite(patch.offsetX)) state.offsetX = Math.max(-500, Math.min(500, patch.offsetX));
   if ('offsetY' in patch && Number.isFinite(patch.offsetY)) state.offsetY = Math.max(-500, Math.min(500, patch.offsetY));
   if ('lyricOffset' in patch && Number.isFinite(patch.lyricOffset)) {

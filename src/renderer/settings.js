@@ -1,8 +1,9 @@
-import { appearanceDefaults, styleColors } from '../core/appearance.js';
+import { appearanceDefaults, lyricFont, lyricFonts, styleColors } from '../core/appearance.js';
 
 const get = id => document.getElementById(id);
 let recording;
 let state;
+for (const name of Object.keys(lyricFonts)) get('font').add(new Option(name, name));
 const choices = document.querySelectorAll('[data-style]');
 for (const button of choices) {
   const ktvStyle = button.dataset.style;
@@ -155,7 +156,7 @@ function renderPreview(event) {
   stage.style.setProperty('--sample-base', get('baseColor').value);
   stage.style.setProperty('--sample-gap', Math.round(Number(get('rowGap').value) / 2) + 'px');
   stage.style.setProperty('--sample-size', Math.round(27 * Number(get('scale').value)) + 'px');
-  stage.style.setProperty('--sample-font', get('font').value || 'Segoe UI');
+  stage.style.setProperty('--sample-font', lyricFont(get('font').value));
   stage.classList.toggle('no-readings', !get('showReadings').checked);
   const editing = event?.target?.id || document.activeElement.id;
   const singer = get('singer').value === 'auto' ? state?.autoColor : get('singer').value;

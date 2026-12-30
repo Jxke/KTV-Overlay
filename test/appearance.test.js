@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { appearance, appearanceDefaults, fitStage } from '../src/core/appearance.js';
+import { appearance, appearanceDefaults, fitStage, lyricFont, lyricFonts } from '../src/core/appearance.js';
 
 test('appearance settings survive serialization and reject invalid patch fields', () => {
   const saved = appearance({ lineCount: 8, rowGap: -1, blueColor: '#fFA012', showReadings: false });
@@ -26,4 +26,12 @@ test('style choices survive reload and preserve custom colors separately', () =>
     assert.deepEqual(appearance({ktvStyle:invalid}, saved), saved);
   }
   assert.equal(appearance({blueColor:'#123abc'}).ktvStyle, 'classic');
+});
+
+test('TV Serif supports Latin and CJK fonts and only accepts preset names', () => {
+  assert.match(lyricFont('TV Serif'), /Times New Roman.*SimSun.*serif/);
+  for (const name of Object.keys(lyricFonts)) assert.equal(lyricFont(name), lyricFonts[name]);
+  for (const value of ['__proto__', 'constructor', ['Arial'], null, 'url(https://example.com)']) {
+    assert.equal(lyricFont(value), lyricFont('Segoe UI'));
+  }
 });

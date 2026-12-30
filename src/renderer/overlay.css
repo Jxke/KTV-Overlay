@@ -55,7 +55,7 @@ body { color: #fff; }
   clip-path: inset(-.15em calc(100% - var(--progress, 0%)) -.15em 0);
   pointer-events: none;
 }
-.demo-tag { position: absolute; right: 16px; top: 15px; color: #f3d16e; font-size: .6875rem; font-weight: 800; letter-spacing: .11em; }
+.demo-tag { position: absolute; right: 16px; top: 15px; color: #d5e7ff; text-shadow: 0 1px 3px #041330; font-size: .6875rem; font-weight: 800; letter-spacing: .11em; }
 .token-run.source-spacing:not(.character-readings) { gap: 0; }
 .source-spacing .word { white-space: pre; }
 

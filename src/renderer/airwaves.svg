@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="210" viewBox="0 0 720 210" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2=".28" y2="1">
+      <stop stop-color="#080e32"/>
+      <stop offset=".48" stop-color="#102a8f"/>
+      <stop offset=".83" stop-color="#3645d6"/>
+      <stop offset="1" stop-color="#8063dd"/>
+    </linearGradient>
+    <linearGradient id="light" x1="0" y1="0" x2=".04" y2="1">
+      <stop stop-color="#74f6ff" stop-opacity=".7"/>
+      <stop offset=".35" stop-color="#008cff" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#3817cf" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="fade">
+      <stop stop-color="#080828" stop-opacity=".65"/>
+      <stop offset=".68" stop-color="#1a186d" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="soft" x="-20%" y="-35%" width="140%" height="170%"><feGaussianBlur stdDeviation="9"/></filter>
+    <filter id="low" x="-20%" y="-35%" width="140%" height="170%"><feGaussianBlur stdDeviation="2"/></filter>
+  </defs>
+  <rect width="720" height="210" fill="url(#sky)"/>
+  <g filter="url(#soft)">
+    <path fill="url(#light)" d="M-80 166 Q170 147 397 69 T814 -34 L814 182 Q590 59 369 149 T-80 270Z"/>
+    <path fill="#6343ff" opacity=".57" d="M-60 65 Q103 141 376 38 T820 34 Q580 -39 329 63 T-60 65"/>
+    <path fill="#6fb8ff" opacity=".8" d="M108 230 Q300 229 473 143 T830 66 Q696 67 503 137 T108 230"/>
+    <path fill="#fe91ce" opacity=".48" d="M300 240 Q664 191 813 92 L754 182Z"/>
+  </g>
+  <g fill="none" filter="url(#low)">
+    <path d="M-33 193 C280 178 513 -49 773 8" stroke="#62faff" stroke-opacity=".43" stroke-width="4"/>
+    <path d="M241 227 Q438 201 574 128 T759 74" stroke="#cfdfff" stroke-opacity=".45" stroke-width="3"/>
+  </g>
+  <rect width="720" height="210" fill="url(#fade)"/>
+</svg>

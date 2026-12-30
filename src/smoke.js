@@ -1,6 +1,6 @@
 import { app, BrowserWindow } from 'electron';
 import { existsSync } from 'node:fs';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { styleColors } from './core/appearance.js';
 import { addRomanizationAsync } from './core/romanization.js';
@@ -24,6 +24,14 @@ export async function runSmokeCapture({tray, overlay, settingsWindow, getSetting
   const welcome = await settingsWindow.webContents.executeJavaScript(`!!document.querySelector('#welcome')`);
   if (!welcome) smokeErrors.push('First-launch guide not shown');
   if (welcome) {
+    const ready = await settingsWindow.webContents.executeJavaScript(`(async () => {
+      const notes = document.querySelector('#welcome').shadowRoot.querySelector('header img');
+      const skyline = document.querySelector('.panorama');
+      await Promise.all([notes.decode(), skyline.decode(), document.fonts.ready]);
+      return [notes, skyline].every(img => img.clientWidth > 0 && img.clientHeight > 0);
+    })()`);
+    if (!ready) smokeErrors.push('Welcome or preview artwork missing');
+    await waitForPaint(settingsWindow);
     await writeFile(path.join(verificationPath,'welcome.png'), (await settingsWindow.webContents.capturePage()).toPNG());
     await settingsWindow.webContents.executeJavaScript(`document.querySelector('#welcome').shadowRoot.querySelector('#start').click()`);
   }
@@ -147,6 +155,22 @@ export async function runSmokeCapture({tray, overlay, settingsWindow, getSetting
   app.exit(smokeErrors.length ? 1 : 0);
 }
 
+async function waitForPaint(window) {
+  await window.webContents.executeJavaScript(`new Promise(resolve =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))`);
+}
+
+async function captureLyrics(overlay, errors, name) {
+  // A hidden Electron window can still have the preceding transparent frame.
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await waitForPaint(overlay);
+    const frame = await overlay.webContents.capturePage();
+    if (!frame.isEmpty() && frame.toBitmap().some((channel, i) => i % 4 === 3 && channel > 0)) return frame;
+  }
+  errors.push('Empty overlay capture for ' + name);
+  return overlay.webContents.capturePage();
+}
+
 function waitForPageLoad(window) {
   if (!window || window.isDestroyed() || !window.webContents.isLoadingMainFrame()) return Promise.resolve();
   return new Promise(resolve => window.webContents.once('did-finish-load', resolve));
@@ -169,7 +193,7 @@ async function compareStyles({overlay, settingsWindow, overlayState, sendOverlay
     position:5.72, rate:1, receivedAt:Date.now() };
   const pause = ms => new Promise(resolve=>setTimeout(resolve, ms));
   const images = [];
-  const panorama = await settingsWindow.webContents.executeJavaScript("[...document.querySelectorAll('svg.panorama, svg.moon')].map(n => n.outerHTML).join('')");
+  const panorama = await readFile(new URL('./renderer/harbour.svg', import.meta.url), 'base64');
   for (const [style, palette] of Object.entries(styleColors)) {
     const clicked = await settingsWindow.webContents.executeJavaScript(`(() => {
       const buttons = document.querySelectorAll('[data-style="${style}"]');
@@ -190,7 +214,8 @@ async function compareStyles({overlay, settingsWindow, overlayState, sendOverlay
         progress(rows[1]).some(p=>p>0 && p<100) && progress(rows[1]).at(-1)===0;
     })()`);
     if (!valid) smokeErrors.push('Duet did not render in ' + style);
-    images.push((await overlay.webContents.capturePage()).toDataURL());
+    const frame = await captureLyrics(overlay, smokeErrors, style);
+    images.push(frame.toDataURL());
   }
   // A heartbeat must advance the loop's clock without redrawing unchanged
   // cue nodes. Pause and seek must still repaint before the next heartbeat.
@@ -215,20 +240,42 @@ async function compareStyles({overlay, settingsWindow, overlayState, sendOverlay
   await pause(120);
   if (!await overlay.webContents.executeJavaScript(`document.querySelectorAll('#row-0 .word')[5].style.getPropertyValue('--progress') === '0%'`))
     smokeErrors.push('Paused seek left stale highlighting');
+  const serif = await settingsWindow.webContents.executeJavaScript(`window.ktv.updateSettings({font:'TV Serif',ktvStyle:'classic',blueColor:'#3530b7',redColor:'#c6283c'})`);
+  const english = ['Midnight on the harbour', 'The last ferry glides away'].map((text, i) => {
+    const words = text.split(' ');
+    const start = i * 4;
+    return {text, start, end:start + 4, singer:'male', tokens:words.map((text, j) => ({
+      text, start:start + j * 4/words.length, end:start + (j + 1) * 4/words.length
+    }))};
+  });
+  sendOverlay('state', {state:{...overlayState(),lyrics:{source:'demo', title:'Midnight',lines:english}},
+    playback:{...playback, sourceId:'serif',position:2.35}});
+  const tv = await captureLyrics(overlay, smokeErrors, 'English TV Serif');
+  const applied = await overlay.webContents.executeJavaScript(`(() => {
+    const words = document.querySelectorAll('.word');
+    return words.length === 9 && words[0].textContent === 'Midnight' &&
+      getComputedStyle(words[0]).fontFamily.includes('Times New Roman');
+  })()`);
+  if (serif.font !== 'TV Serif' || !applied) smokeErrors.push('TV Serif did not apply to English lyrics');
+  await writeFile(path.join(verificationPath, 'tv-serif.png'), tv.toPNG());
   const sheet = new BrowserWindow({ width: 974, height: 678, useContentSize:true, show:false,
     frame:false, skipTaskbar:true, webPreferences:{sandbox:true, backgroundThrottling:false} });
   const names = ['Classic','Golden','Neon'];
   const tones = ['Indigo / Red','Amber / Bronze','Cyan / Pink'];
+  const labels = ['經典', '金曲', '霓虹'];
   const html = `<!doctype html><meta charset="utf-8"><style>
-    *{box-sizing:border-box}body{margin:0;background:#171516;color:#fff3dd;font:16px "Segoe UI"}
-    section{display:flex;align-items:center;position:relative;height:226px;border-bottom:1px solid #66533c}
-    section:last-child{border:0}aside{padding-left:28px;width:214px}em{font:700 14px "Segoe UI";color:#dfba77;letter-spacing:3px}
-    h2{font:700 34px Georgia;margin:7px 0}small{color:#c6bab1;font-size:15px}
-    svg,img{position:absolute;right:0;width:760px;height:100%;top:0}img{object-fit:contain}svg{opacity:.8}svg.moon{width:145px;height:55px;top:34px;right:96px}
-    </style>${images.map((url,i)=>`<section><aside><em>0${i+1}</em><h2>${names[i]}</h2><small>${tones[i]}</small></aside>${panorama.replaceAll('sky','sky'+i).replaceAll('moonlight','moonlight'+i)}<img src="${url}"></section>`).join('')}`;
+    *{box-sizing:border-box}body{margin:0;background:#0a1742;color:white;font:16px "Segoe UI"}
+    section{display:flex;align-items:center;height:226px;border-bottom:1px solid #8094c2}
+    section:last-child{border:0}
+    aside{padding:50px 0 0 28px;width:214px;height:100%;background:linear-gradient(150deg,#0a1538,#183890 75%,#554ab8)}
+    em{font:700 21px "Microsoft JhengHei",sans-serif;color:#c8dcff;letter-spacing:6px}
+    h2{font:650 31px "Segoe UI";margin:6px 0}small{color:#dae5ff;font-size:15px}
+    img{width:760px;height:100%;object-fit:contain;background:url(data:image/svg+xml;base64,${panorama}) center/cover}
+    </style>${images.map((url,i)=>`<section><aside><em lang="zh-Hant">${labels[i]}</em><h2>${names[i]}</h2><small>${tones[i]}</small></aside><img src="${url}"></section>`).join('')}`;
   try {
     await sheet.loadURL('data:text/html;charset=UTF-8,'+encodeURIComponent(html));
-    await pause(180);
+    await sheet.webContents.executeJavaScript('Promise.all([...document.images].map(img => img.decode())).then(() => true)');
+    await waitForPaint(sheet);
     await writeFile(path.join(verificationPath,'styles.png'), (await sheet.webContents.capturePage()).toPNG());
   } finally { sheet.destroy(); }
 }

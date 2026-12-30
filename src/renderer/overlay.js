@@ -1,3 +1,4 @@
+import { lyricFont } from '../core/appearance.js';
 let rows = [...document.querySelectorAll('.lyric-row')];
 const demoTag = document.querySelector('#demo-tag');
 const lyricStage = document.querySelector('.lyric-stage');
@@ -112,7 +113,7 @@ function render() {
   const { state } = snapshot;
   fitStageToWindow();
   applyAppearance(state);
-  document.documentElement.style.setProperty('--font', `"${String(state.font || 'Segoe UI').replace(/["\\]/g, '')}"`);
+  document.documentElement.style.setProperty('--font', lyricFont(state.font));
   const playback = demo ? { duration: 12, position: 0, playing: true, rate: 1, receivedAt: Date.now() } : snapshot.playback;
   const lyrics = demo ? demoLyrics() : state.lyrics;
   demoTag.hidden = !demo;

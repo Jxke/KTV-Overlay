@@ -1,3 +1,19 @@
+export const lyricFonts = Object.freeze({
+  'Segoe UI': '"Segoe UI"',
+  'TV Serif': '"Times New Roman", "PMingLiU", "SimSun", "Yu Mincho", "Batang", serif',
+  Arial: 'Arial',
+  Georgia: 'Georgia',
+  Verdana: 'Verdana'
+});
+
+export function isLyricFont(name) {
+  return typeof name === 'string' && Object.hasOwn(lyricFonts, name);
+}
+
+export function lyricFont(name) {
+  return isLyricFont(name) ? lyricFonts[name] : lyricFonts['Segoe UI'];
+}
+
 export const styleColors = Object.freeze({
   classic: { blueColor: '#3530b7', redColor: '#c6283c', baseColor: '#ffffff' },
   gold: { blueColor: '#e7b84b', redColor: '#c67834', baseColor: '#fff2cd' },

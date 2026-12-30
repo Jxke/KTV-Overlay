@@ -2,7 +2,7 @@ import { parseLyricsfile } from './lyricsfile.js';
 
 const API_ROOT = 'https://lrc.red';
 const DEFAULT_PROJECT_URL = 'https://github.com/Jxke/jxke.co-apps/tree/main/apps/ktv-overlay';
-const DEFAULT_USER_AGENT = 'KTV Overlay/0.5.0';
+const DEFAULT_USER_AGENT = 'KTV Overlay/0.5.1';
 const DEFAULT_MAX_RESPONSE_BYTES = 2_000_000;
 const MAX_HITS = 200;
 const MAX_DETAILS_TO_CHECK = 5;

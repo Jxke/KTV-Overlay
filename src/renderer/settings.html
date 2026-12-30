@@ -2,7 +2,10 @@
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="settings.css"><title>KTV Overlay Settings</title></head>
 <body>
 <header class="masthead">
-  <div class="brand"><span class="brand-mark">KTV</span><h1>Lyric settings</h1></div>
+  <div class="brand">
+    <span class="brand-mark">KTV</span>
+    <h1><span lang="zh-Hant">歡唱時光</span> Lyric settings</h1>
+  </div>
   <span class="connection-pill" id="connection-pill">Connecting…</span>
 </header>
 <main>
@@ -11,46 +14,28 @@
   <button id="setup-open">Browser options</button>
 </div>
 <div class="preview" aria-label="Lyric style preview">
-  <svg class="panorama" viewBox="0 0 520 150" preserveAspectRatio="none" aria-hidden="true">
-    <defs>
-      <linearGradient id="sky" x2="0" y2="1">
-        <stop stop-color="#161c34"/><stop offset=".45" stop-color="#444464"/>
-        <stop offset=".74" stop-color="#b07168"/><stop offset="1" stop-color="#2b263b"/>
-      </linearGradient>
-      <radialGradient id="moonlight"><stop stop-color="#ffc788" stop-opacity=".32"/><stop offset="1" stop-color="#ffb784" stop-opacity="0"/></radialGradient>
-    </defs>
-    <path fill="url(#sky)" d="M0 0h520v150H0z"/>
-    <g fill="#fff0ca"><circle cx="335" cy="32" r="1"/><circle cx="302" cy="15" r=".8"/><circle cx="480" cy="36" r=".8"/><circle cx="377" cy="14" r=".8"/><circle cx="205" cy="24" r=".8"/><circle cx="453" cy="21" r="1"/></g>
-    <path d="M0 69l28 9 30-7 25 4 29-8 47 13 65-6 21 5 42-4 37 6 46-10 21 4 25-6 33 1 71-23v70H0z" fill="#53445b"/>
-    <path d="M0 49l46 14 17 11 27 1 26 12 28-7 31 10 24-4 21 5 19-4 39 7 82-13 22 3 49-13 11 3 34-13 10 2 34-9v55H0z" fill="#36334d"/>
-    <path d="M0 77l32 10 21-1 57 16 43-1 28 6 43-4 48 8 49-10 27 1 37-9 16 1 27-9 29 1 35-17 28-7v88H0z" fill="#1d2138"/>
-    <path d="M0 92l56 12 24 9 46 2 35 7 37-2 58 7 56-10 32 1 36-6 19 2 56-12 41-4 24-9v61H0z" fill="#101627"/>
-  </svg>
-  <svg class="moon" viewBox="0 0 100 38" aria-hidden="true">
-    <circle cx="52" cy="19" r="15" fill="#fff0ca"/>
-    <path d="M0 26h67l29 1h-64zm47-12 28-1h24l-21 2z" fill="#ffdec9" opacity=".65"/>
-  </svg>
-  <div class="preview-label">Lyric preview</div>
+  <img class="panorama" src="harbour.svg" alt="">
+  <div class="preview-label">Preview</div>
   <div class="preview-stage" id="preview-stage" lang="zh-Hant">
-    <div class="sample-row"><span><small>yuè</small>月</span><span><small>guāng</small>光</span><span><small>luò</small>落</span><span><small>zài</small>在</span><span><small>chuāng</small>窗</span><span><small>qián</small>前</span></div>
-    <div class="sample-row right"><span><small>xīng</small>星</span><span><small>guāng</small>光</span><span><small>zhào</small>照</span><span><small>shān</small>山</span><span><small>hé</small>河</span></div>
-    <div class="sample-row"><span><small>chūn</small>春</span><span><small>fēng</small>風</span><span><small>chuī</small>吹</span><span><small>guò</small>過</span><span><small>shān</small>山</span></div>
-    <div class="sample-row right"><span><small>míng</small>明</span><span><small>yuè</small>月</span><span><small>zhào</small>照</span><span><small>wǒ</small>我</span><span><small>xīn</small>心</span></div>
+    <div class="sample-row"><span><small>ní</small>霓</span><span><small>hóng</small>虹</span><span><small>yìng</small>映</span><span><small>zhào</small>照</span><span><small>hǎi</small>海</span><span><small>gǎng</small>港</span></div>
+    <div class="sample-row right"><span><small>wǎn</small>晚</span><span><small>fēng</small>風</span><span><small>qīng</small>輕</span><span><small>qīng</small>輕</span><span><small>chuī</small>吹</span></div>
+    <div class="sample-row"><span><small>fán</small>繁</span><span><small>xīng</small>星</span><span><small>luò</small>落</span><span><small>zài</small>在</span><span><small>hǎi</small>海</span><span><small>miàn</small>面</span></div>
+    <div class="sample-row right"><span><small>péi</small>陪</span><span><small>wǒ</small>我</span><span><small>děng</small>等</span><span><small>tiān</small>天</span><span><small>míng</small>明</span></div>
   </div>
 </div>
 <section class="panel appearance">
-  <h2>KTV style</h2>
+  <h2>Lyric style</h2>
   <div class="style-options" role="group" aria-label="KTV style">
     <button class="style-choice" data-style="classic" aria-pressed="false">
-      <span class="style-swatch" aria-hidden="true" lang="zh-Hant"><span>星</span><span>光</span></span>
+      <span class="style-swatch" aria-hidden="true" lang="zh-Hant"><span>經</span><span>典</span></span>
       <strong>Classic</strong><small>Indigo &amp; red</small>
     </button>
     <button class="style-choice" data-style="gold" aria-pressed="false">
-      <span class="style-swatch" aria-hidden="true" lang="zh-Hant"><span>星</span><span>光</span></span>
+      <span class="style-swatch" aria-hidden="true" lang="zh-Hant"><span>金</span><span>曲</span></span>
       <strong>Golden</strong><small>Amber &amp; bronze</small>
     </button>
     <button class="style-choice" data-style="neon" aria-pressed="false">
-      <span class="style-swatch" aria-hidden="true" lang="zh-Hant"><span>星</span><span>光</span></span>
+      <span class="style-swatch" aria-hidden="true" lang="zh-Hant"><span>霓</span><span>虹</span></span>
       <strong>Neon</strong><small>Cyan &amp; pink</small>
     </button>
   </div>
@@ -60,7 +45,7 @@
     <label>Upcoming <input type="color" id="baseColor"></label>
   </div>
   <div class="control-grid">
-    <label>Typeface <select id="font"><option>Segoe UI</option><option>Arial</option><option>Georgia</option><option>Verdana</option></select></label>
+    <label>Typeface <select id="font"></select></label>
     <label>Lines <select id="lineCount"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
     <label>Pronunciation <input type="checkbox" id="showReadings" checked></label>
   </div>

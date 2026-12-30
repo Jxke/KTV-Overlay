@@ -37,7 +37,7 @@ async function fetchArtist(name, site, request, signal) {
   const url = new URL('https://www.wikidata.org/w/api.php');
   url.search = new URLSearchParams({ action:'wbgetentities', sites:site, titles:name, props:'claims', format:'json' });
   const response = await request(url, { signal, headers: {
-    'User-Agent': 'KTVOverlay/0.5.0 (https://github.com/Jxke)'
+    'User-Agent': 'KTVOverlay/0.5.1 (https://github.com/Jxke)'
   } });
   if (!response.ok || Number(response.headers.get('content-length')) > 1500000) return null;
   const chunks = [];

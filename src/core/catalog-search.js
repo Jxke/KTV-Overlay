@@ -6,7 +6,7 @@ export class LookupRequestError extends Error {
 }
 
 async function requestCatalog(url, signal) {
-  const headers = { 'User-Agent': 'KTV Overlay/0.5.0' };
+  const headers = { 'User-Agent': 'KTV Overlay/0.5.1' };
   return fetch(url, { signal, headers });
 }
 

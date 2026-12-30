@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="240" height="240" viewBox="-2 -2 244 244">
+  <defs>
+    <path id="notes" d="M67 160V61Q67 49 78 45L187 11Q201 7 201 21V142C201 172 153 193 127 177C97 159 136 117 178 125V59L90 87V177C90 207 42 228 16 212C-14 194 25 152 67 160Z"/>
+    <linearGradient id="edge" x1=".22" y1="0" x2=".6" y2="1">
+      <stop stop-color="#d9fcff"/><stop offset=".23" stop-color="#5669e3"/>
+      <stop offset=".4" stop-color="#080988"/><stop offset=".5" stop-color="#98e3ff"/>
+      <stop offset=".56" stop-color="#465bea"/><stop offset=".8" stop-color="#081d98"/>
+      <stop offset=".92" stop-color="#716cec"/><stop offset="1" stop-color="#a0f9ff"/>
+    </linearGradient>
+    <linearGradient id="bevel" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="12" y2="38" gradientTransform="translate(72 46)">
+      <stop stop-color="#e4fbff"/><stop offset=".09" stop-color="#4ec9fb"/>
+      <stop offset=".23" stop-color="#144cdf"/><stop offset=".59" stop-color="#0812a3"/>
+      <stop offset=".79" stop-color="#074ee7"/><stop offset=".93" stop-color="#6ce9ff"/>
+      <stop offset="1" stop-color="#a7a9ff"/>
+    </linearGradient>
+    <linearGradient id="tube">
+      <stop stop-color="#a1fcff"/><stop offset=".1" stop-color="#498aff"/><stop offset=".24" stop-color="#1023ae"/>
+      <stop offset=".55" stop-color="#031c9e" stop-opacity=".55"/><stop offset=".83" stop-color="#0588ff"/>
+      <stop offset=".92" stop-color="#9dfdff"/><stop offset="1" stop-color="#7558e7"/>
+    </linearGradient>
+    <linearGradient id="shine" x2=".15" y2="1">
+      <stop stop-color="#fff"/><stop offset=".55" stop-color="#c3efff" stop-opacity=".66"/>
+      <stop offset="1" stop-color="#99e3ff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="lens" cx=".55" cy=".68" r=".7">
+      <stop stop-color="#49cdff" stop-opacity=".56"/><stop offset=".37" stop-color="#0c65fc" stop-opacity=".58"/>
+      <stop offset=".64" stop-color="#081ba2"/><stop offset=".78" stop-color="#0e4acc"/>
+      <stop offset=".92" stop-color="#77ecff"/><stop offset="1" stop-color="#fff"/>
+    </radialGradient>
+    <g id="orb">
+      <path fill="url(#lens)" d="M67 160Q90 163 90 177C90 207 42 228 16 212C-14 194 25 152 67 160Z"/>
+      <path fill="url(#shine)" d="M14 193C17 169 63 152 79 171Q84 177 76 177C40 178 33 204 14 193Z"/>
+      <path fill="#79eaff" d="M15 205C37 219 75 195 86 177C83 206 29 224 15 205Z"/>
+      <path fill="#defaff" d="M26 210Q51 213 73 195Q55 218 26 210Z"/>
+      <path fill="#fff" d="M19 181Q28 168 47 165L38 173Q27 176 19 181Z"/>
+      <path fill="#e6fffe" d="M45 171L52 164L62 164L57 170Z"/>
+      <ellipse fill="#fff" cx="76" cy="193" rx="6" ry="2" transform="rotate(-42 76 193)"/>
+    </g>
+  </defs>
+  <g transform="translate(12 2) rotate(-4 120 120)">
+    <use xlink:href="#notes" x="9" y="8" opacity=".7" fill="url(#edge)" stroke="#202295" stroke-width="2"/>
+    <use xlink:href="#notes" x="5" y="4" opacity=".82" fill="url(#edge)" stroke="url(#edge)" stroke-width="7"/>
+    <use xlink:href="#notes" fill="#1421bd" fill-opacity=".35"/>
+    <path fill="url(#tube)" d="M67 62H90V177H67Z"/>
+    <path fill="url(#tube)" d="M178 27H201V142H178Z"/>
+    <path fill="url(#bevel)" d="M67 75V61Q67 49 78 45L187 11Q201 7 201 21V47L90 87Q69 96 67 75Z"/>
+    <path fill="url(#shine)" d="M71 68Q70 53 82 48L184 16Q197 11 197 24L196 30Q143 36 78 70Q72 73 71 68Z"/>
+    <path fill="#fff" d="M72 59Q74 51 86 48L170 22L143 33L83 53Z"/>
+    <path fill="#dcfaff" d="M91 82L183 53L180 58L90 87Z" opacity=".9"/>
+    <path fill="#c6f8ff" d="M70 78L74 91L70 157ZM181 59L185 64L181 124Z"/>
+    <path fill="#6cceff" d="M85 92L87 89V156L82 163ZM196 52L198 49V121L193 128Z"/>
+    <use xlink:href="#orb"/>
+    <use xlink:href="#orb" x="111" y="-35"/>
+    <use xlink:href="#notes" fill="none" stroke="#c3f5ff" stroke-linejoin="round" stroke-width="1.8"/>
+    <path fill="#fff" d="M70 74V61Q70 51 82 48L131 33L85 50Q73 53 70 74Z"/>
+    <path fill="#9ae6ff" opacity=".76" d="M207 22L209 32V120L206 91ZM96 98L98 91V155L96 137Z"/>
+    <path fill="#a8e8ff" d="M22 219Q55 232 91 196Q72 228 22 219ZM133 184Q166 197 202 161Q183 193 133 184Z"/>
+  </g>
+</svg>

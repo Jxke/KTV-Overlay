@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <strong>v0.5.0 · Windows x64</strong> &nbsp;·&nbsp;
+  <strong>v0.5.1 · Windows x64</strong> &nbsp;·&nbsp;
   <a href="#your-first-song">Get started</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#troubleshooting">Troubleshooting</a> &nbsp;·&nbsp;
@@ -20,13 +20,13 @@
 
 <img align="right" src="docs/images/settings.png" width="304" alt="Lyric settings with a live preview, style presets, pronunciation toggle, text size and line spacing">
 
-1. Run `KTV-Overlay-Setup-0.5.0-x64.exe` and choose **Install**. Leave **Open KTV Overlay settings** checked when you finish. Setup includes the audio tools and timing model.
+1. Run `KTV-Overlay-Setup-0.5.1-x64.exe` and choose **Install**. Leave **Open KTV Overlay settings** checked when you finish. Setup includes the audio tools and timing model.
 2. Choose **Try a demo** on the [welcome screen](docs/images/welcome.png) for a 12-second preview. Replay it anytime with **Preview overlay**.
 3. Play a song on **YouTube** or **Spotify Web** in Chrome or Edge, or use the **Spotify desktop app**. When Windows reports a supported track, KTV searches online and shows lyrics if it finds a timed match. No browser extension is required.
 
 ### Make it yours
 
-Choose **Classic**, **Golden** or **Neon**. Adjust the colors, typeface, size and spacing, and show one to four lines. Turn on **Pronunciation** to see Mandarin pinyin, Japanese romaji, Korean romanization or Thai RTGS above the words. KTV generates missing readings on your PC.
+Choose **Classic**, **Golden** or **Neon**. Adjust the colors, typeface, size and spacing, and show one to four lines. For the look of old karaoke videos, select **TV Serif** under **Typeface**. Turn on **Pronunciation** to see Mandarin pinyin, Japanese romaji, Korean romanization or Thai RTGS above the words. KTV generates missing readings on your PC.
 
 <br clear="right">
 

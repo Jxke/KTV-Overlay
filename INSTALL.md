@@ -2,7 +2,7 @@
 
 ## Install and play your first song
 
-1. On a 64-bit Windows PC, double-click **KTV-Overlay-Setup-0.5.0-x64.exe**. Setup includes the app, its audio tools and the timing model. You can get started without installing Python, Node.js or a browser extension.
+1. On a 64-bit Windows PC, double-click **KTV-Overlay-Setup-0.5.1-x64.exe**. Setup includes the app, its audio tools and the timing model. You can get started without installing Python, Node.js or a browser extension.
 2. Choose **Install**. Setup adds **KTV Overlay** to your Start menu for your Windows account. The audio model is large, so this may take a few minutes.
 3. Leave **Open KTV Overlay settings** checked and choose **Finish**. You can add a desktop shortcut here if one does not already exist. Setup keeps existing shortcuts, including any that launch a development copy. Use **Start → KTV Overlay** to open the installed app.
 4. In the first song guide, choose **Try a demo** to see sample lyrics or **Choose a style** to adjust the look. Then play a song on YouTube or Spotify Web. KTV looks for matching lyrics online when Windows reports a supported track.
